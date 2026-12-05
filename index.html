@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <script>
+    (function () {
+      try {
+        var l = localStorage.getItem("4th_lang") || localStorage.getItem("4th_deflang") || "ar";
+        document.documentElement.lang = l === "en" ? "en" : "ar";
+        document.documentElement.dir = l === "en" ? "ltr" : "rtl";
+        var t = JSON.parse(localStorage.getItem("4th_theme_v1") || "null");
+        if (t) for (var k in t) document.documentElement.style.setProperty(k, t[k]);
+      } catch (e) {}
+    })();
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>4th | ملابس رجالي</title>
+  <meta name="description" content="4th براند ملابس رجالي بيجمع بين الراحة والأناقة. هودي وجاكيت وتيشرت، الدفع عند الاستلام وشحن لكل المحافظات." />
+  <meta name="theme-color" content="#060608" />
+  <meta property="og:title" content="4th | ملابس رجالي" />
+  <meta property="og:description" content="ملابس رجالي بتجمع بين الراحة والأناقة. الدفع عند الاستلام وشحن لكل المحافظات." />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ar_EG" />
+  <link rel="icon" href="images/logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Inter:wght@400;600;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .qr-wrap {
+      max-width: 720px;
+      margin: 40px auto 0;
+      padding: 0 16px;
+    }
+    .qr-title {
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+      margin: 0 0 16px;
+    }
+    .qr-block {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 150px));
+      justify-content: center;
+      gap: 14px;
+    }
+    .qr-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 10px 12px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: var(--text);
+      text-decoration: none;
+      transition: transform .35s var(--ease), border-color .35s, box-shadow .35s;
+    }
+    .qr-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--accent);
+      box-shadow: 0 14px 40px rgba(var(--accent-rgb), .12);
+    }
+    .qr-img {
+      background: #fff;
+      padding: 8px;
+      border-radius: 10px;
+      line-height: 0;
+    }
+    .qr-img img {
+      display: block;
+      width: 110px;
+      height: 110px;
+    }
+    .qr-label {
+      font-weight: 700;
+      font-size: 14px;
+      text-align: center;
+    }
+    .qr-hint {
+      font-size: 11px;
+      color: var(--accent-text);
+    }
+    @media (max-width: 720px) {
+      .qr-wrap { margin-top: 28px; }
+      .qr-block { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+      .qr-img { display: none; }
+      .qr-card { flex-direction: row; justify-content: space-between; padding: 14px 16px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .qr-card { transition: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <main>
+
+    <!-- الهيرو -->
+    <section class="hero" id="top">
+      <div class="hero-bg"></div>
+      <img class="hero-logo" src="images/logo.png" alt="4th" />
+      <p class="hero-sub" data-edit="heroSub">ملابس رجالي بتجمع بين الراحة والأناقة</p>
+      <a class="btn btn-neon" href="#collections">تسوق الآن</a>
+      <div class="scroll-hint"></div>
+    </section>
+
+    <!-- شريط متحرك: بتتحكم فيه من لوحة التحكم > إضافات الموقع -->
+    <div class="ticker" id="ticker" hidden aria-hidden="true"><div class="ticker-track" id="tickerTrack"></div></div>
+
+    <!-- العروض -->
+    <section class="section" id="offers">
+      <div class="perm-offer reveal">
+        <p data-edit="permanentOffer">اشتري أي قطعتين والشحن مجاني</p>
+      </div>
+      <div class="offers-grid" id="offersGrid"></div>
+    </section>
+
+    <!-- أقسام مختارة (الأكثر مبيعًا / وصل حديثًا): بتتحكم فيها من لوحة التحكم > إضافات الموقع -->
+    <div id="featuredSections"></div>
+
+    <!-- الكوليكشنات -->
+    <section class="section" id="collections">
+      <h2 class="sec-title">الكوليكشنات</h2>
+      <div class="col-grid" id="colGrid"></div>
+    </section>
+
+    <!-- آراء العملاء: بتتحكم فيها من لوحة التحكم > إضافات الموقع -->
+    <div id="reviewsSection"></div>
+
+    <!-- من نحن -->
+    <section class="section" id="about">
+      <h2 class="sec-title">من نحن</h2>
+      <div class="about-box reveal">
+        <p data-edit="aboutText">4th براند ملابس رجالي، بنختار كل قطعة بعناية عشان تقدّم أناقة عملية تناسب يومك.</p>
+      </div>
+
+      <div class="qr-wrap">
+        <p class="qr-title">تابعنا وانضم لينا</p>
+        <div class="qr-block" id="qrBlock"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <script type="module" src="js/home.js"></script>
+
+  <script type="module">
+    import { listenSettings } from "./js/firebase.js";
+    import { esc, observeReveal } from "./js/utils.js";
+
+    // الترتيب: واتساب أول، انستجرام تاني، وبعدين تيك توك وفيسبوك
+    const QR_DEFAULTS = [
+      { key: "whatsapp",  label: "جروب واتساب", url: "",                                           active: true },
+      { key: "instagram", label: "انستجرام",    url: "https://www.instagram.com/4th.store0",       active: true },
+      { key: "tiktok",    label: "تيك توك",     url: "https://www.tiktok.com/@makanak056",         active: true },
+      { key: "facebook",  label: "فيسبوك",      url: "https://www.facebook.com/share/1ADDvwtxg2/", active: true }
+    ];
+
+    const box = document.getElementById("qrBlock");
+
+    function safeUrl(u) {
+      try {
+        const x = new URL(String(u || "").trim());
+        return (x.protocol === "https:" || x.protocol === "http:") ? x.href : "";
+      } catch {
+        return "";
+      }
+    }
+
+    function qrSrc(url) {
+      return "https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=8&color=000000&bgcolor=ffffff&data=" + encodeURIComponent(url);
+    }
+
+    function getList(settings) {
+      const saved = Array.isArray(settings?.socials) ? settings.socials : [];
+      return QR_DEFAULTS.map(def => {
+        const s = saved.find(x => x && x.key === def.key);
+        return s ? { ...def, ...s } : def;
+      });
+    }
+
+    function render(settings) {
+      const items = getList(settings)
+        .filter(s => s.active !== false)
+        .map(s => ({ ...s, url: safeUrl(s.url) }))
+        .filter(s => s.url);
+
+      if (!items.length) {
+        box.innerHTML = "";
+        return;
+      }
+
+      box.innerHTML = items.map(s => `
+        <a class="qr-card reveal" href="${esc(s.url)}" target="_blank" rel="noopener">
+          <div class="qr-img">
+            <img src="${qrSrc(s.url)}" alt="QR ${esc(s.label)}" width="110" height="110" loading="lazy" />
+          </div>
+          <span class="qr-label">${esc(s.label)}</span>
+          <span class="qr-hint">افتح الرابط ↗</span>
+        </a>
+      `).join("");
+
+      observeReveal(box);
+    }
+
+    render(null);
+    listenSettings(render);
+
+    observeReveal(document);
+  </script>
+
+  <script type="module" src="js/i18n.js"></script>
+
+</body>
+</html>

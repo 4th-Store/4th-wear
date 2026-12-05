@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <script>
+    (function () {
+      try {
+        var l = localStorage.getItem("4th_lang") || localStorage.getItem("4th_deflang") || "ar";
+        document.documentElement.lang = l === "en" ? "en" : "ar";
+        document.documentElement.dir = l === "en" ? "ltr" : "rtl";
+        var t = JSON.parse(localStorage.getItem("4th_theme_v1") || "null");
+        if (t) for (var k in t) document.documentElement.style.setProperty(k, t[k]);
+      } catch (e) {}
+    })();
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>4th | ملابس رجالي</title>
+  <meta name="description" content="تسوق ملابس رجالي من 4th: هودي وجاكيت وتيشرت. الدفع عند الاستلام وشحن لكل المحافظات." />
+  <meta name="theme-color" content="#060608" />
+  <link rel="icon" href="images/logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Inter:wght@400;600;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .cp {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 150px 5vw 80px;
+    }
+    .cp-crumbs {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .cp-crumbs a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .cp-head {
+      text-align: center;
+      margin: 26px 0 40px;
+    }
+    .cp-head h1 {
+      margin: 0 0 8px;
+      font-size: clamp(28px, 4vw, 42px);
+      font-weight: 900;
+      color: var(--text);
+    }
+    .cp-head p {
+      margin: 0;
+      color: var(--muted);
+    }
+    .cp-empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 60px 0;
+    }
+    .cp-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 22px;
+    }
+    @media (max-width: 520px) {
+      .cp { padding-top: 130px; }
+      .cp-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <main class="cp">
+    <nav class="cp-crumbs" aria-label="breadcrumb">
+      <a href="index.html">الرئيسية</a>
+      <span aria-hidden="true">/</span>
+      <span id="crumbName">كل المنتجات</span>
+    </nav>
+
+    <header class="cp-head">
+      <h1 id="pageTitle">كل المنتجات</h1>
+      <p id="pageSub">كل القطع المتاحة في 4th</p>
+    </header>
+
+    <p id="emptyMsg" class="cp-empty" hidden></p>
+    <section id="productGrid" class="cp-grid"></section>
+  </main>
+
+  <script type="module" src="js/collection.js"></script>
+  <script type="module" src="js/i18n.js"></script>
+
+</body>
+</html>

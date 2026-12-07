@@ -24,7 +24,7 @@ service cloud.firestore {
     // القطع: الزائر يقرا المفعّلة بس (active == true). الأدمن يشوف الكل ويعدل.
     // مهم: الموقع بيستعلم بـ where("active","==",true)، وأي قطعة من غير الحقل ده هتفضل مخفية.
     match /products/{id} {
-      allow read: if resource.data.active == true || isAdmin();
+      allow read: if resource.data.get('active', false) == true || isAdmin();
       allow write: if isAdmin();
     }
 
@@ -62,30 +62,62 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // حد الطلبات: طلب واحد كل 60 ثانية لكل رقم موبايل. بيتكتب مع الطلب في نفس الـ batch.
+    // حد الطلبات: لو نفس رقم الموبايل بعت 20 طلب (أو أكتر) في أقل من دقيقة، الطلب رقم 20 بيترفض.
+    // المستند فيه: start = بداية الدقيقة الحالية، n = عدد الطلبات فيها، last = وقت آخر كتابة.
+    // بيتكتب مع الطلب في نفس الـ batch. العميل يقدر يقرا مستند رقمه بس (get) عشان يعرف الحالة.
+    // لتغيير الحد: غيّر الرقم 19 تحت (= الحد - 1) وكمان MAX_PER_MINUTE في js/firebase.js.
+    function limitDocOk(phone, d) {
+      return phone.matches('01[0125][0-9]{8}')
+        && d.keys().hasOnly(['start', 'n', 'last'])
+        && d.last == request.time;
+    }
+
     match /orderLimits/{phone} {
-      allow create: if phone.matches('01[0125][0-9]{8}')
-        && request.resource.data.keys().hasOnly(['last'])
-        && request.resource.data.last == request.time;
-      allow update: if phone.matches('01[0125][0-9]{8}')
-        && request.resource.data.keys().hasOnly(['last'])
-        && request.resource.data.last == request.time
-        && request.time > resource.data.last + duration.value(60, 's');
-      allow read, delete: if isAdmin();
+      allow get: if phone.matches('01[0125][0-9]{8}') || isAdmin();
+      allow list: if isAdmin();
+      // أول طلب لرقم جديد
+      allow create: if limitDocOk(phone, request.resource.data)
+        && request.resource.data.n == 1
+        && request.resource.data.start == request.time;
+      allow update: if limitDocOk(phone, request.resource.data)
+        && (
+          // الدقيقة القديمة خلصت: نبدأ دقيقة جديدة (بيدعم كمان المستندات القديمة اللي فيها last بس)
+          (request.time > resource.data.get('start', timestamp.date(2000, 1, 1)) + duration.value(60, 's')
+            && request.resource.data.start == request.time
+            && request.resource.data.n == 1)
+          ||
+          // لسه في نفس الدقيقة: نزود العداد طول ما لسه ما وصلش للحد (20)
+          (request.time <= resource.data.get('start', timestamp.date(2000, 1, 1)) + duration.value(60, 's')
+            && resource.data.get('n', 0) < 19
+            && request.resource.data.start == resource.data.start
+            && request.resource.data.n == resource.data.n + 1)
+        );
+      allow delete: if isAdmin();
     }
 
     // تتبع الطلب: العميل يقرا مستند واحد (get) لو عارف رقم الطلب + الموبايل.
     // الإنشاء مسموح بس مع طلب حقيقي في نفس الـ batch، والتحديث للأدمن بس.
+    // ملخص الطلب اللي بيظهر للعميل في صفحة التتبع: لازم يطابق الطلب نفسه بالظبط.
+    function trackSummaryOk(t, o) {
+      return t.get('items', o.items) == o.items
+        && t.get('itemsCount', o.itemsCount) == o.itemsCount
+        && t.get('subtotal', o.subtotal) == o.subtotal
+        && t.get('shipping', o.shipping) == o.shipping
+        && t.get('total', o.total) == o.total
+        && t.get('discount', o.get('discount', 0)) == o.get('discount', 0);
+    }
+
     match /tracking/{id} {
       allow get: if true;
       allow list: if false;
       allow create: if isAdmin() || (
         id.matches('4TH-[0-9]{8}-[A-Z0-9]{4}_01[0125][0-9]{8}')
-        && request.resource.data.keys().hasOnly(['orderNo', 'status', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['orderNo', 'status', 'updatedAt', 'items', 'itemsCount', 'subtotal', 'shipping', 'discount', 'total'])
         && request.resource.data.orderNo == id.split('_')[0]
         && request.resource.data.status == 'new'
         && request.resource.data.updatedAt == request.time
         && getAfter(/databases/$(database)/documents/orders/$(id.split('_')[0])).data.customer.phone == id.split('_')[1]
+        && trackSummaryOk(request.resource.data, getAfter(/databases/$(database)/documents/orders/$(id.split('_')[0])).data)
       );
       allow update, delete: if isAdmin();
     }

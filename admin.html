@@ -228,7 +228,7 @@
 
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-      getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged,
+      getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged,
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import {
       getFirestore, collection, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc,
@@ -349,11 +349,23 @@
     }
 
     $("gateLogin").addEventListener("click", async () => {
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
       try {
-        await signInWithPopup(auth, new GoogleAuthProvider());
+        await signInWithPopup(auth, provider);
       } catch (err) {
         console.error(err);
-        setGate(`فشل تسجيل الدخول (${err.code || err.message}). اسمح بالـ Popup وجرب تاني.`, "login");
+        const c = err.code || "";
+        // متصفحات الموبايل/الداخلية بتقفل الـPopup: نكمل بالتحويل العادي بدل ما نقف
+        if (c === "auth/popup-blocked" || c === "auth/operation-not-supported-in-this-environment") {
+          try { await signInWithRedirect(auth, provider); return; } catch (e2) { console.error(e2); }
+        }
+        const hint =
+          c === "auth/unauthorized-domain" ? "الدومين ده مش مضاف في Firebase Console > Authentication > Settings > Authorized domains."
+          : c === "auth/operation-not-allowed" ? "فعّل Google في Firebase Console > Authentication > Sign-in method."
+          : c === "auth/popup-closed-by-user" || c === "auth/cancelled-popup-request" ? "اتقفلت نافذة الدخول قبل ما تخلص. جرب تاني."
+          : "اسمح بالـ Popup وجرب تاني.";
+        setGate(`فشل تسجيل الدخول (${c || err.message}). ${hint}`, "login");
       }
     });
 

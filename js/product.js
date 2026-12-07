@@ -2,6 +2,7 @@
 // صفحة القطعة: product.html?p=رقم_القطعة (&color=اسم_اللون)
 // اللينك ده هو اللي بتنزله وتشاركه، ولما حد يدوس عليه بيفتح القطعة على طول.
 import { $, esc, money, imgUrl, firstImage, secondImage, toast, openModal, waNum, watchLoad, loadErrorHtml, WHATSAPP_NUMBER } from "./utils.js";
+import { railHtml, initRails } from "./rail.js";
 import { sizesFor, db } from "./firebase.js";
 import { initShell, subscribeProducts, subscribeCollections, subscribeSettings } from "./shell.js";
 import { addToCart } from "./cart.js";
@@ -336,6 +337,9 @@ function renderInfo(p) {
 
   const item = (n, html) => `<div class="pp-row" style="--i:${n}">${html}</div>`;
 
+  // نحفظ الأكورديون المفتوح عشان إعادة الرسم ما تقفلوش
+  const openAcc = [...el.querySelectorAll(".pp-acc details")].map(d => d.open);
+
   el.innerHTML = [
     item(0, chip),
     item(1, `<h1 class="pp-title">${esc(p.name)}</h1>${p.code ? `<div class="pp-code">كود: ${esc(p.code)}</div>` : ""}`),
@@ -375,6 +379,11 @@ function renderInfo(p) {
       </div>`)
   ].join("");
 
+  el.querySelectorAll(".pp-acc details").forEach((d, i) => { if (openAcc[i]) d.open = true; });
+  // بعد أول رسم: مفيش حركة دخول تاني (بتمنع اختفاء/وميض الصفوف عند أي تحديث)
+  clearTimeout(settleT);
+  settleT = setTimeout(() => $("#ppRoot").classList.add("pp-settled"), 1300);
+
   // الشريط الثابت على الموبايل
   $("#ppStickyName").textContent = p.name;
   $("#ppStickyPrice").textContent = money(price);
@@ -392,7 +401,7 @@ function cardHtml(p, i) {
   const pct = discountPct(p);
   const old = Number(p.oldPrice) > Number(p.price) ? `<s>${money(p.oldPrice)}</s>` : "";
   return `
-    <a class="p-card reveal" href="product.html?p=${encodeURIComponent(p.id)}" style="--index:${i % 8}">
+    <a class="p-card" href="product.html?p=${encodeURIComponent(p.id)}" style="--index:${i % 8}">
       <div class="p-img">${pct ? `<span class="p-badge" dir="ltr">-${pct}%</span>` : ""}${img ? `<img src="${esc(img)}" alt="${esc(p.name)}" loading="lazy">` : `<div class="ph">4th</div>`}${alt ? `<img class="alt" src="${esc(alt)}" alt="" loading="lazy">` : ""}${quickHtml(p)}</div>
       <div class="p-info">
         ${p.code ? `<span class="p-code">${esc(p.code)}</span>` : ""}
@@ -411,8 +420,18 @@ function renderRelated(p) {
 
   const sec = $("#ppRelated");
   sec.hidden = !list.length;
-  $("#ppRelatedGrid").innerHTML = list.map(cardHtml).join("");
-  document.querySelectorAll("#ppRelatedGrid .reveal").forEach(e => e.classList.add("in"));
+  const relHtml = list.map(cardHtml).join("");
+  const relBox = $("#ppRelatedGrid");
+  if (relBox.__html !== relHtml) {
+    const keep = relBox.querySelector(".rail-track");
+    const left = keep ? keep.scrollLeft : 0;
+    relBox.__html = relHtml;
+    relBox.innerHTML = railHtml(relHtml, "related", list.length);
+    relBox.querySelectorAll(".reveal").forEach(e => { e.classList.add("in", "in-now"); });
+    const t = relBox.querySelector(".rail-track");
+    if (t && left) t.scrollLeft = left;
+    initRails(relBox);
+  }
 }
 
 /* ---------- الشراء ---------- */
@@ -466,10 +485,15 @@ function addCurrent() {
 }
 
 /* ---------- شريط الشراء الثابت (موبايل) ---------- */
+let settleT = 0;
 let io = null;
+let ioBtn = null;
+let stickyOn = false;
 
 function setSticky(on) {
   const show = on && window.matchMedia("(max-width: 860px)").matches;
+  if (show === stickyOn) return;          // مفيش تغيير ← مفيش لمس للـDOM (بيمنع الرعشة)
+  stickyOn = show;
   $("#ppSticky").classList.toggle("show", show);
   $("#ppSticky").setAttribute("aria-hidden", show ? "false" : "true");
   document.body.classList.toggle("pp-sticky-on", show);
@@ -478,8 +502,13 @@ function setSticky(on) {
 function observeAdd() {
   const btn = $("#ppAdd");
   if (!btn || !("IntersectionObserver" in window)) return;
+  if (io && ioBtn === btn) return;        // نفس الزرار: نفس الـobserver
   if (io) io.disconnect();
-  io = new IntersectionObserver(([en]) => setSticky(!en.isIntersecting), { threshold: 0.2 });
+  ioBtn = btn;
+  io = new IntersectionObserver(([en]) => {
+    // الشريط يظهر بس لما زرار الإضافة يطلع من الشاشة، ومايختفيش وهو لسه جزء منه ظاهر
+    setSticky(!en.isIntersecting);
+  }, { threshold: [0, 0.01], rootMargin: "0px 0px -8px 0px" });
   io.observe(btn);
 }
 

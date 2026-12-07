@@ -3,6 +3,7 @@ import { listen } from "./firebase.js";
 import { quickHtml } from "./quick.js";
 import { initShell, subscribeProducts, subscribeCollections, subscribeSettings } from "./shell.js";
 import { $, esc, money, byOrder, coverOf, firstImage, secondImage, observeReveal, setHtml, watchLoad, loadErrorHtml } from "./utils.js";
+import { railHtml, setRailHtml } from "./rail.js";
 
 let products = [];
 let collections = [];
@@ -51,7 +52,7 @@ const gOf = x => (x && ["men", "women", "unisex"].includes(x.gender) ? x.gender 
 
 function colBlock(c, list) {
   const body = list.length
-    ? `<div class="feat-grid">${list.map(featCard).join("")}</div>`
+    ? railHtml(list.map(featCard).join(""), `col-${c.id}`, list.length)
     : `<div class="col-soon"><span>4th</span><p>قريبًا</p></div>`;
   return `
       <section class="col-block" id="col-${esc(c.id)}">
@@ -97,12 +98,12 @@ function renderCollections() {
     html += `
       <section class="col-block more-pieces" id="more-pieces">
         <header class="col-head reveal"><h3>منتجات أخرى</h3><span class="col-count">${loose.length} قطعة</span></header>
-        <div class="feat-grid">${loose.map(featCard).join("")}</div>
+        ${railHtml(loose.map(featCard).join(""), "more-pieces", loose.length)}
       </section>`;
   }
 
   if (!html) html = `<div class="empty">الكوليكشنات هتظهر هنا قريب</div>`;
-  if (setHtml(grid, html)) observeReveal(grid);
+  if (setRailHtml(grid, html)) observeReveal(grid);
 }
 
 /* ---------- Featured sections (best sellers / new arrivals) ---------- */
@@ -126,7 +127,7 @@ function featCard(p, i) {
   const old = Number(p.oldPrice) || 0;
   const price = Number(p.price) || 0;
   return `
-    <a class="p-card reveal" href="${href}" style="--index:${i % 8}">
+    <a class="p-card" href="${href}" style="--index:${i % 8}">
       <div class="p-img">${pct ? `<span class="p-badge" dir="ltr">-${pct}%</span>` : ""}${img ? `<img src="${esc(img)}" alt="${esc(p.name)}" loading="lazy">` : `<div class="ph">4th</div>`}${alt ? `<img class="alt" src="${esc(alt)}" alt="" loading="lazy">` : ""}${quickHtml(p)}</div>
       <div class="p-info">
         <span class="p-code">${esc(p.code || "")}</span>
@@ -153,11 +154,11 @@ function renderFeatured() {
     return `
       <section class="section feat" id="feat-${key}">
         <h2 class="sec-title">${esc(c.title || fallback)}</h2>
-        <div class="feat-grid">${list.map(featCard).join("")}</div>
+        ${railHtml(list.map(featCard).join(""), `feat-${key}`, list.length)}
       </section>`;
   }).join("");
 
-  if (setHtml(box, html)) observeReveal(box);
+  if (setRailHtml(box, html)) observeReveal(box);
 }
 
 /* ---------- Ticker (شريط متحرك بعد الهيرو) ---------- */

@@ -1060,3 +1060,91 @@ body:has(.panel.open,.modal.open) #langToggle:not(.lang-btn){display:none}
 .ship-note{display:grid;gap:8px}
 .ship-bar{display:block;height:6px;border-radius:999px;background:rgba(245,239,230,.14);overflow:hidden}
 .ship-bar i{display:block;height:100%;border-radius:inherit;background:var(--accent,#93c5fd);transition:width .5s cubic-bezier(.22,1,.36,1)}
+
+
+/* =====================================================================
+   v9 — (1) ظهور ثابت بدون اختفاء/وميض   (2) صفوف منتجات أفقية + أسهم
+   ===================================================================== */
+
+/* ---------- 1) ما يتخبّاش تاني ---------- */
+.reveal.in,.reveal.in-now{opacity:1;transform:none}
+.reveal.in-now,.mask.in-now,.mask.in-now .mask-in{transition:none}
+.p-card.reveal.in-now{transition:translate .5s var(--ease),box-shadow .5s,border-color .4s}
+.mask.in .mask-in{transform:none}
+/* بعد أول ظهور: الكروت متتحركش من أي transition قديم */
+.reveal.in{will-change:auto}
+/* لو JS اتأخر/فشل: المحتوى ما يفضلش مخفي للأبد */
+@media (scripting:none){.reveal{opacity:1;transform:none}.mask-in{transform:none}}
+
+/* صفحة القطعة: بعد أول دخول، أي إعادة رسم تفضل ثابتة من غير حركة دخول */
+.pp-settled .pp-row,.pp-settled .pp-gallery{animation:none}
+/* الشريط الثابت: بيتحرك بـtransform بس (من غير reflow) */
+.pp-sticky{will-change:transform;contain:layout paint}
+/* الأكورديون: تفتح وتتقفل من غير ما اللي حواليها يتنقل */
+.pp-acc details{overflow-anchor:none}
+.pp-acc{contain:layout}
+.pp-info{overflow-anchor:none}
+
+/* ---------- 2) الصف الأفقي ---------- */
+.rail{position:relative;--gap:clamp(12px,2vw,24px);min-width:0}
+.rail-track.feat-grid{
+  display:flex;grid-template-columns:none;gap:var(--gap);
+  overflow-x:auto;overflow-y:hidden;
+  scroll-snap-type:x mandatory;scroll-behavior:smooth;
+  overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;
+  scrollbar-width:none;touch-action:pan-x pan-y;
+  /* مساحة للـhover (translate/shadow) من غير ما تتقص */
+  padding:10px 2px 16px;margin:-10px -2px -16px;
+  scroll-padding-inline:2px;
+}
+.rail-track::-webkit-scrollbar{display:none}
+.rail-track:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:12px}
+.rail-track>.p-card{
+  flex:0 0 calc((100% - var(--gap) * (var(--vis-m,2.25) - 1)) / var(--vis-m,2.25));
+  scroll-snap-align:start;min-width:0;
+}
+@media (min-width:640px){
+  .rail-track>.p-card{flex-basis:calc((100% - var(--gap) * 2) / 3.2)}
+}
+@media (min-width:900px){
+  .rail-track>.p-card{flex-basis:calc((100% - var(--gap) * (var(--vis-d,4) - 1)) / var(--vis-d,4))}
+}
+.rail-track img{-webkit-user-drag:none;user-select:none}
+
+/* كمبيوتر: سحب بالماوس */
+@media (hover:hover) and (pointer:fine){
+  .rail.is-scrollable .rail-track{cursor:grab}
+  .rail-track.dragging{cursor:grabbing;scroll-snap-type:none;scroll-behavior:auto;user-select:none}
+  .rail-track.dragging .p-card{pointer-events:none}
+}
+
+/* أسهم: على أطراف الصف (الكمبيوتر بس) */
+.rail-btn{
+  position:absolute;top:calc(50% - 40px);z-index:6;width:46px;height:46px;border-radius:50%;
+  display:none;place-items:center;
+  background:var(--brown-800);color:var(--cream-100);border:1px solid rgba(245,239,230,.18);
+  box-shadow:0 12px 28px -10px rgba(36,23,16,.65);
+  opacity:0;transform:scale(.9);transition:opacity .25s var(--ease),transform .25s var(--ease),background .2s,color .2s;
+}
+.rail-btn.prev{inset-inline-start:-14px}
+.rail-btn.next{inset-inline-end:-14px}
+html[dir="rtl"] .rail-btn svg{transform:scaleX(-1)}
+.rail-btn.next svg{transform:scaleX(-1)}
+html[dir="rtl"] .rail-btn.next svg{transform:none}
+.rail-btn:hover{background:var(--accent);color:var(--on-accent)}
+@media (hover:hover) and (pointer:fine){
+  .rail.is-scrollable .rail-btn{display:grid;opacity:.92;transform:none}
+  .rail.is-scrollable.at-start .rail-btn.prev,
+  .rail.is-scrollable.at-end .rail-btn.next{opacity:0;pointer-events:none;transform:scale(.9)}
+}
+
+/* شريط التقدّم / إشارة إن الصف بيتحرك أفقي */
+.rail-bar{
+  display:none;position:relative;height:3px;margin:18px auto 0;width:min(180px,48%);
+  border-radius:3px;background:var(--line);overflow:hidden;
+}
+.rail-bar i{position:absolute;top:0;bottom:0;inset-inline-start:0;width:30%;border-radius:3px;background:var(--brown-800);transition:inset-inline-start .12s linear}
+.rail.is-scrollable .rail-bar{display:block}
+
+/* الكارت جوه الصف يفضل ثابت */
+.rail-track>.p-card{opacity:1;transform:none}

@@ -216,7 +216,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape") closeAll();
 });
 
-/* ---------- Reveal on scroll (مرة واحدة بس) ---------- */
+/* ---------- Reveal on scroll (مرة واحدة بس، وبعدها ثابت للأبد) ---------- */
 let revealIO = null;
 
 // العناوين الكبيرة بتطلع من ورا خط وهمي (masked line reveal)
@@ -230,28 +230,60 @@ function maskHeadings(root) {
     });
 }
 
+// ثبّت العنصر ظاهر نهائيًا (من غير أي حركة تانية)
+function lockVisible(el, instant) {
+  if (instant) el.classList.add("in-now");
+  el.classList.add("in");
+}
+
+// مفاتيح العناصر اللي ظهرت قبل كده: لو الرسم اتعاد (Firebase / ترجمة) الكارت يفضل ظاهر من غير وميض
+const seenKeys = new Set();
+const keyOf = el => el.dataset.id || el.getAttribute("href") || el.id || "";
+
 export function observeReveal(root = document) {
   const items = [...$$(".reveal", root).filter(el => !el.dataset.revealBound), ...maskHeadings(root)];
   if (!items.length) return;
 
+  const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+
   if (!("IntersectionObserver" in window)) {
-    items.forEach(el => el.classList.add("in"));
+    items.forEach(el => lockVisible(el, true));
     return;
   }
 
   if (!revealIO) {
     revealIO = new IntersectionObserver(entries => {
       entries.forEach(en => {
-        if (en.isIntersecting) {
-          en.target.classList.add("in");
+        // اتعدّى عليه بسرعة (فوق الشاشة) برضه يتثبّت ظاهر، مش بس لو دخل الشاشة
+        if (en.isIntersecting || en.boundingClientRect.top < 0) {
+          lockVisible(en.target);
+          const k = keyOf(en.target);
+          if (k) seenKeys.add(k);
           revealIO.unobserve(en.target);
         }
       });
-    }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
+    }, { threshold: 0.01, rootMargin: "0px 0px -40px 0px" });
   }
 
   items.forEach(el => {
     el.dataset.revealBound = "1";
+    const k = keyOf(el);
+    const r = el.getBoundingClientRect();
+    // ظاهر دلوقتي، أو فوق الشاشة، أو اتشاف قبل كده ← ظاهر فورًا ونهائيًا
+    if ((k && seenKeys.has(k)) || r.top < vh - 40) {
+      lockVisible(el, true);
+      if (k) seenKeys.add(k);
+      return;
+    }
     revealIO.observe(el);
   });
 }
+
+// أمان: لو أي عنصر فضل مخفي (تحميل متأخر / قفزة سكرول) يتثبّت ظاهر بعد ثواني
+window.addEventListener("load", () => {
+  setTimeout(() => {
+    document.querySelectorAll(".reveal:not(.in), .mask:not(.in)").forEach(el => {
+      if (el.getBoundingClientRect().top < (window.innerHeight || 800)) lockVisible(el, true);
+    });
+  }, 1200);
+});

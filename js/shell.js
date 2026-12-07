@@ -1,6 +1,7 @@
 // js/shell.js
+import { INTRO_VIDEO, introVideoSrc } from "./intro.js";
 import {
-  listen, listenSettings, saveSettings, loginWithGoogle, logout, onUser,
+  listen, listenSettings, saveSettings, loginWithGoogle, logout, onUser, preloadAuth,
   checkIsAdmin, calcTotals, createOrder, GOVERNORATES, DEFAULT_SETTINGS
 } from "./firebase.js";
 import * as FB from "./firebase.js";
@@ -9,7 +10,7 @@ import * as FB from "./firebase.js";
 const fetchCoupon = (code) => (FB.fetchCoupon ? FB.fetchCoupon(code) : Promise.resolve(null));
 const checkCoupon = (coupon, subtotal) => (FB.checkCoupon ? FB.checkCoupon(coupon, subtotal) : { ok: false, reason: "inactive" });
 import {
-  $, $$, esc, money, byOrder, firstImage, toast,
+  $, $$, esc, money, byOrder, firstImage, toast, normPhone, waNum, PHONE_RE, WHATSAPP_NUMBER,
   openPanel, closePanel, openModal, closeModal, closeAll
 } from "./utils.js";
 import { initCart, getCart, clearCart, setCartSettings, syncCart } from "./cart.js";
@@ -19,6 +20,7 @@ const SVG = {
   menu: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>`,
   search: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>`,
   bag: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>`,
+  box: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>`,
   close: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>`,
   up: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>`
 };
@@ -91,9 +93,9 @@ const EXTRA_STYLE = `
 .social-btn:hover{color:var(--accent);transform:translateY(-3px)}
 .social-ico{
   width:56px;height:56px;border-radius:16px;display:grid;place-items:center;
-  background:linear-gradient(160deg,#2a2a33,#121217);
+  background:var(--surface-2);
   border:1px solid var(--line);color:var(--text);
-  box-shadow:0 8px 20px rgba(0,0,0,.45);
+  box-shadow:none;
   transition:border-color .3s,box-shadow .3s;
 }
 .social-btn:hover .social-ico{
@@ -109,8 +111,33 @@ const EXTRA_STYLE = `
 </style>`;
 
 /* ---------- Injected markup ---------- */
+// مقدمة الصفحة الرئيسية (Split-Curtain): بتشتغل مرة واحدة في الجلسة، وبس على الرئيسية
+const INTRO_SRC = introVideoSrc();
+const introVideo = INTRO_SRC
+  ? `<video muted loop playsinline autoplay preload="auto"${INTRO_VIDEO.poster ? ` poster="${INTRO_VIDEO.poster}"` : ""} src="${INTRO_SRC}" tabindex="-1"></video>`
+  : "";
+const LOADER_HTML = `<div id="loader" class="intro" aria-hidden="true">
+  <div class="intro-half left">${introVideo}<i class="intro-shade"></i></div>
+  <div class="intro-half right">${introVideo}<i class="intro-shade"></i></div>
+  <div class="intro-center" dir="ltr">
+    <div class="intro-count"><span id="introNum">1</span></div>
+    <div class="intro-logo" aria-hidden="true"><span class="il-4">4</span><span class="il-th">th</span></div>
+    <i class="intro-line"></i>
+    <div class="intro-tag"><span>WEAR YOUR FORCE</span></div>
+  </div>
+</div>`;
+const INTRO_KEY = "4th_intro_played";
+const isHome = () => /(^|\/)(index\.html)?$/.test(location.pathname);
+const reducedMotion = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function shouldPlayIntro() {
+  if (!isHome() || reducedMotion()) return false;
+  try { return sessionStorage.getItem(INTRO_KEY) !== "true"; } catch (e) { return false; }
+}
+
 const SHELL_TOP = `
-<div id="loader"><img src="images/logo.png" alt="4th"></div>
+${LOADER_HTML}
+
+<div class="announce" id="announce"><span id="announceText"></span></div>
 
 <header class="topbar" id="topbar">
   <div class="hdr-row">
@@ -193,14 +220,16 @@ const SHELL_TOP = `
       <label class="field"><span>ملاحظات (اختياري)</span>
         <textarea id="coNotes" maxlength="300"></textarea>
       </label>
-      <div class="field">
-        <span>كود الخصم (اختياري)</span>
-        <div class="coupon-row">
-          <input id="coCoupon" type="text" dir="ltr" maxlength="30" autocomplete="off" autocapitalize="characters" placeholder="كود الخصم">
-          <button class="btn btn-ghost btn-sm" id="coCouponBtn" type="button">تطبيق</button>
+      <details class="co-coupon" id="coCouponBox">
+        <summary>عندك كود خصم؟ (اختياري)</summary>
+        <div class="field">
+          <div class="coupon-row">
+            <input id="coCoupon" type="text" dir="ltr" maxlength="30" autocomplete="off" autocapitalize="characters" placeholder="كود الخصم">
+            <button class="btn btn-ghost btn-sm" id="coCouponBtn" type="button">تطبيق</button>
+          </div>
+          <div class="coupon-msg" id="coCouponMsg" hidden></div>
         </div>
-        <div class="coupon-msg" id="coCouponMsg" hidden></div>
-      </div>
+      </details>
       <div class="co-sum">
         <div class="sum-row"><span>عدد القطع</span><span id="coCount">0</span></div>
         <div class="sum-row"><span>المجموع</span><span id="coSubtotal">0 ج.م</span></div>
@@ -250,9 +279,11 @@ const SHELL_TOP = `
       <div class="modal-title" style="padding:0">تم استلام طلبك</div>
       <p>رقم الطلب</p>
       <div class="order-no" id="orderNo"></div>
-      <p class="pm-note">احتفظ برقم الطلب. الدفع عند الاستلام.</p>
-      <p class="pm-note"><a href="track.html" style="color:var(--accent);text-decoration:underline">تتبع طلبك من هنا</a></p>
-      <button class="btn btn-neon" type="button" data-close-modal="orderDoneModal">تمام</button>
+      <button class="btn btn-ghost btn-sm" id="orderCopyBtn" type="button">نسخ الرقم</button>
+      <p class="pm-note">احتفظ برقم الطلب. الدفع عند الاستلام. الطلب اتحفظ على جهازك وتقدر تتابعه في أي وقت.</p>
+      <a class="btn btn-neon btn-block" id="orderTrackBtn" href="track.html">تتبع طلبك</a>
+      <a class="btn btn-ghost btn-block" id="orderWaBtn" href="#" target="_blank" rel="noopener">احفظ لينك التتبع على واتساب</a>
+      <button class="btn btn-ghost" type="button" data-close-modal="orderDoneModal">تمام</button>
     </div>
   </div>
 </div>
@@ -271,13 +302,20 @@ const FOOTER_HTML = `
 <footer class="footer">
   <img class="foot-logo" src="images/logo.png" alt="4th">
   <div class="social-row" id="socialRow"></div>
+  <nav class="foot-links" aria-label="روابط مهمة">
+    <a href="track.html">تتبع طلبك</a>
+    <a href="returns.html">الاستبدال والاسترجاع</a>
+    <a href="privacy.html">سياسة الخصوصية</a>
+  </nav>
   <p data-edit="footerText">${esc(DEFAULT_SETTINGS.footerText)}</p>
 </footer>
 `;
 
 /* ---------- State ---------- */
-let products = [];
-let collections = [];
+let products = [];          // القطع الظاهرة (من غير اللي في كوليكشن مخفي)
+let rawProducts = [];
+let collections = [];       // الكوليكشنات الظاهرة بس
+let hiddenColIds = new Set();
 let settings = { ...DEFAULT_SETTINGS };
 let productsReady = false;
 let collectionsReady = false;
@@ -326,13 +364,17 @@ export function initShell() {
   started = true;
 
   document.head.insertAdjacentHTML("beforeend", EXTRA_STYLE);
-  document.body.insertAdjacentHTML("afterbegin", SHELL_TOP);
+  // لوجو التحميل بيظهر مرة واحدة بس في الزيارة. بعد كده التنقل بين الصفحات من غير ما يغطي الشاشة.
+  document.body.insertAdjacentHTML("afterbegin", shouldPlayIntro() ? SHELL_TOP : SHELL_TOP.replace(LOADER_HTML, ""));
   document.body.insertAdjacentHTML("beforeend", FOOTER_HTML);
 
   bindUI();
+  renderAnnounce();
+  initMagnetic();
   startLoader();
   initCart();
   renderNav();
+  renderMyOrdersBtn();
   renderCats();
   applyTexts();
   renderSocials();
@@ -341,12 +383,47 @@ export function initShell() {
 
 /* ---------- Loader ---------- */
 function startLoader() {
-  const hide = () => $("#loader")?.classList.add("done");
-  setTimeout(hide, 6000);
-  if (document.readyState === "complete") {
-    setTimeout(hide, 500);
-  } else {
-    window.addEventListener("load", () => setTimeout(hide, 500), { once: true });
+  const loader = $("#loader");
+  const root = document.documentElement;
+  if (!loader) { root.classList.remove("intro-on"); return; }
+
+  try { sessionStorage.setItem(INTRO_KEY, "true"); } catch (e) {}
+  root.style.overflow = "hidden";           // قفل السكرول أثناء المقدمة
+  root.classList.add("intro-scale");        // الموقع واقف تحت المقدمة مصغّر شوية
+
+  const num = $("#introNum");
+  const at = (ms, fn) => setTimeout(fn, ms);
+  const tick = n => { num.textContent = n; num.classList.remove("lock"); void num.offsetWidth; num.classList.add("lock"); };
+  tick("1");
+  at(650, () => tick("2"));
+  at(1300, () => tick("3"));
+  at(1950, () => { loader.classList.add("four"); });      // "4" بيستقر
+  at(2450, () => { loader.classList.add("th"); });        // "th" بتتحرك جنبه فتتكوّن "4th"
+  at(3000, () => { loader.classList.add("play"); });      // الخط + WEAR YOUR FORCE
+  at(4100, () => {                                        // الستارة تتفتح والموقع يكبر من تحتها
+    loader.classList.add("open");
+    root.classList.add("intro-open");
+    at(300, () => root.classList.remove("intro-on"));      // حركة الهيرو تبدأ مع فتح الستارة
+  });
+  at(5300, () => {                                        // تنضيف كامل: مفيش مقدمة ولا فيديو
+    loader.querySelectorAll("video").forEach(v => { try { v.pause(); v.removeAttribute("src"); v.load(); } catch (e) {} });
+    loader.remove();
+    root.classList.remove("intro-on", "intro-open", "intro-scale");
+    root.style.overflow = "";
+  });
+
+  // فيديو المقدمة: النصين بيشتغلوا مع بعض (كل نص بيعرض نصه من الفيديو الكامل)
+  const vids = $$("#loader video");
+  vids.forEach(v => {
+    v.muted = true;
+    v.addEventListener("playing", () => v.classList.add("ready"), { once: true });
+    const p = v.play();
+    if (p && p.catch) p.catch(() => {});
+  });
+  if (vids.length === 2) {
+    vids[0].addEventListener("playing", () => {
+      try { vids[1].currentTime = vids[0].currentTime; } catch (e) {}
+    }, { once: true });
   }
 }
 
@@ -356,17 +433,25 @@ const byCollectionOrder = (a, b) =>
   String(a.name || "").localeCompare(String(b.name || ""), "ar");
 
 function startListeners() {
-  listen("products", list => {
-    products = list.sort(byOrder);
+  // القطع المفعّلة بس: المخفية مش بتتحمّل ولا بتتحسب قراءات.
+  // بيانات الكاش ممكن تكون قديمة، فالسلة مابتتنضّفش غير لما السيرفر يأكد.
+  listen("products", (list, meta) => {
+    rawProducts = list.sort(byOrder);
+    products = rawProducts.filter(p => !hiddenColIds.has(p.collectionId));
     productsReady = true;
-    syncCart(products);
+    syncCart(products, { prune: !(meta && meta.fromCache) });
     if ($("#searchModal").classList.contains("open")) renderSearch();
     emit(productSubs, products);
-  });
+  }, { where: [["active", "==", true]] });
 
   listen("collections", list => {
-    collections = list.sort(byCollectionOrder);
+    const all = list.sort(byCollectionOrder);
+    hiddenColIds = new Set(all.filter(c => c.hidden === true).map(c => c.id));
+    collections = all.filter(c => !c.hidden);
+    const before = products.length;
+    products = rawProducts.filter(p => !hiddenColIds.has(p.collectionId));
     collectionsReady = true;
+    if (productsReady && products.length !== before) emit(productSubs, products);
     renderNav();
     renderCats();
     emit(collectionSubs, collections);
@@ -525,7 +610,7 @@ function renderNav() {
   }
 
   html += `<div class="side-label">طلباتك</div>
-    <a href="track.html" class="${info.file === "track.html" ? "active" : ""}"><span>تتبع طلبك</span><span>←</span></a>`;
+    <a href="track.html" class="${info.file === "track.html" ? "active" : ""}"><span>تتبع طلبك${getMyOrders().length ? ` <b class="side-badge">${getMyOrders().length}</b>` : ""}</span><span>←</span></a>`;
 
   nav.innerHTML = html;
 }
@@ -541,6 +626,27 @@ function renderCats() {
   list.innerHTML =
     chip("all", "كل المنتجات", info.isCollection && info.c === "all") +
     collections.map(c => chip(c.id, c.name, info.isCollection && info.c === c.id)).join("");
+  revealActiveChip();
+}
+
+// بيحرّك شريط الكوليكشنات بس عشان الكوليكشن الحالي يبان، من غير ما يحرّك الصفحة
+function revealActiveChip() {
+  requestAnimationFrame(() => {
+    const a = $("#catList .cat-chip.active");
+    if (a) a.scrollIntoView({ inline: "center", block: "nearest" });
+  });
+}
+
+// بتتنادى لما الصفحة تغيّر الكوليكشن من غير ما تعمل reload (collection.js)
+export function refreshNav() {
+  renderNav();
+  const info = pageInfo();
+  $$("#catList .cat-chip").forEach(a => {
+    let c = "all";
+    try { c = new URL(a.href, location.href).searchParams.get("c") || "all"; } catch (e) {}
+    a.classList.toggle("active", info.isCollection && info.c === c);
+  });
+  revealActiveChip();
 }
 
 /* ---------- Extras: WhatsApp button + size guide (controlled from admin > إضافات الموقع) ---------- */
@@ -558,15 +664,40 @@ function applySiteTheme() {
     const th = settings.theme || {};
     themeLib.applyTheme(themeLib.themeVars(th.accent || themeLib.DEFAULT_ACCENT));
   }
-  try {
-    if (settings.defaultLang === "ar" || settings.defaultLang === "en") {
-      localStorage.setItem("4th_deflang", settings.defaultLang);
-    }
-  } catch (e) {}
+}
+
+// شريط الإعلانات فوق الهيدر: بياخد نص العرض الدايم من إعدادات الموقع
+function renderAnnounce() {
+  const text = String((settings && settings.permanentOffer) || "").trim();
+  const t = $("#announceText");
+  if (t && t.textContent !== text) t.textContent = text;
+  document.body.classList.toggle("no-announce", !text);
+}
+
+// تأثير مغناطيسي خفيف للأزرار الأساسية (على الأجهزة اللي فيها ماوس بس)
+function initMagnetic() {
+  if (!window.matchMedia("(hover:hover) and (pointer:fine)").matches) return;
+  if (window.matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  document.addEventListener("pointermove", e => {
+    const b = e.target instanceof Element ? e.target.closest(".btn-neon") : null;
+    if (!b || b.disabled) return;
+    const r = b.getBoundingClientRect();
+    const x = (e.clientX - (r.left + r.width / 2)) / r.width;
+    const y = (e.clientY - (r.top + r.height / 2)) / r.height;
+    b.style.setProperty("--mx", (x * 8).toFixed(1) + "px");
+    b.style.setProperty("--my", (y * 6).toFixed(1) + "px");
+  });
+  document.addEventListener("pointerout", e => {
+    const b = e.target instanceof Element ? e.target.closest(".btn-neon") : null;
+    if (!b) return;
+    b.style.removeProperty("--mx");
+    b.style.removeProperty("--my");
+  });
 }
 
 function renderExtras() {
   applySiteTheme();
+  renderAnnounce();
   renderWhatsApp();
   renderSizeGuide();
   initPixels();
@@ -575,20 +706,27 @@ function renderExtras() {
 // الرابط بيتبني من الصفحة الحالية وقت الضغط، عشان لو العميل فتح قطعة بعد تحميل الصفحة، لينكها يتبعت مع الرسالة
 function waHref() {
   const w = settings.whatsapp || {};
-  const num = String(w.number || "").replace(/\D/g, "");
+  const num = waNum(w.number) || waNum(WHATSAPP_NUMBER);
   let msg = String(w.message || "").trim();
   if (new URLSearchParams(location.search).get("p")) {
-    msg = (msg ? msg + "\n" : "") + location.href;
+    const c = window.__4thProduct || {};   // product.js بيحدّثه: الاسم والمقاس والسعر والصورة
+    msg = (msg ? msg + "\n" : "") +
+      (c.name ? c.name + "\n" : "") +
+      (c.size ? "المقاس: " + c.size + "\n" : "") +
+      (c.price ? "السعر: " + c.price + "\n" : "") +
+      location.href +
+      (c.image ? "\n" + c.image : "");
   }
   return "https://wa.me/" + num + (msg ? "?text=" + encodeURIComponent(msg) : "");
 }
 
 function renderWhatsApp() {
   const w = settings.whatsapp || {};
-  const num = String(w.number || "").replace(/\D/g, "");
+  const num = waNum(w.number) || waNum(WHATSAPP_NUMBER);
   let a = $("#waFloat");
+  const on = w.number ? w.enabled : true;   // من غير رقم في لوحة التحكم، بيشتغل بالرقم الاحتياطي
 
-  if (!w.enabled || num.length < 10 || num.length > 15) {
+  if (!on || num.length < 10 || num.length > 15) {
     if (a) a.remove();
     return;
   }
@@ -732,6 +870,16 @@ function track(metaEvent, metaData, ttEvent, ttData) {
   try { if (ttLoaded && window.ttq) window.ttq.track(ttEvent, ttData); } catch (e) {}
 }
 
+window.addEventListener("product:view", e => {
+  const d = e.detail || {};
+  track(
+    "ViewContent",
+    { content_ids: [d.id], content_name: d.name, content_type: "product", value: d.price, currency: "EGP" },
+    "ViewContent",
+    { contents: [{ content_id: d.id, content_name: d.name, content_type: "product", price: d.price }], value: d.price, currency: "EGP" }
+  );
+});
+
 window.addEventListener("cart:add", e => {
   const d = e.detail || {};
   const value = (Number(d.price) || 0) * (Number(d.qty) || 1);
@@ -742,6 +890,67 @@ window.addEventListener("cart:add", e => {
     { contents: [{ content_id: d.id, content_name: d.name, content_type: "product", quantity: d.qty, price: d.price }], value, currency: "EGP" }
   );
 });
+
+/* ---------- طلبات العميل على جهازه: كود التتبع يفضل محفوظ حتى لو قفل الموقع ورجع ---------- */
+const MY_ORDERS_KEY = "4th_my_orders_v1";
+
+export function getMyOrders() {
+  try {
+    const list = JSON.parse(localStorage.getItem(MY_ORDERS_KEY) || "[]");
+    return Array.isArray(list) ? list.filter(o => o && o.orderNo && o.phone) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveMyOrder(o) {
+  try {
+    const list = getMyOrders().filter(x => x.orderNo !== o.orderNo);
+    list.unshift(o);
+    localStorage.setItem(MY_ORDERS_KEY, JSON.stringify(list.slice(0, 10)));
+  } catch (e) {}
+}
+
+// أيقونة "طلباتي" في الهيدر، بتظهر بس لو العميل عنده طلب محفوظ
+function renderMyOrdersBtn() {
+  const actions = $(".hdr-actions");
+  if (!actions) return;
+  const n = getMyOrders().length;
+  let a = $("#myOrdersBtn");
+
+  if (!n) {
+    if (a) a.remove();
+    return;
+  }
+
+  if (!a) {
+    a = document.createElement("a");
+    a.id = "myOrdersBtn";
+    a.className = "icon-btn";
+    a.href = "track.html";
+    a.setAttribute("aria-label", "تتبع طلبك");
+    a.setAttribute("title", "تتبع طلبك");
+    a.innerHTML = `${SVG.box}<span class="badge" data-my-orders-count></span>`;
+    actions.insertBefore(a, $("#cartBtn"));
+  }
+  a.querySelector("[data-my-orders-count]").textContent = n;
+}
+
+async function copyOrderNo() {
+  const text = $("#orderNo").textContent.trim();
+  if (!text) return;
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (e) {
+    const range = document.createRange();
+    range.selectNodeContents($("#orderNo"));
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    try { document.execCommand("copy"); } catch (e2) {}
+  }
+  toast("اتنسخ الرقم", "ok");
+}
 
 /* ---------- Auth ---------- */
 async function handleUser(user) {
@@ -1024,7 +1233,7 @@ function renderSearch() {
     const thumb = url
       ? `<img src="${esc(url)}" alt="${esc(p.name)}">`
       : `<div class="ph" style="width:56px;height:68px;border-radius:10px;font-size:14px">4th</div>`;
-    const href = `collection.html?c=${encodeURIComponent(p.collectionId || "all")}&p=${encodeURIComponent(p.id)}`;
+    const href = `product.html?p=${encodeURIComponent(p.id)}`;
     return `
       <a class="sr-item" href="${href}">
         ${thumb}
@@ -1069,7 +1278,11 @@ function couponMsg(text, ok) {
 function resetCoupon(clearInput = false) {
   appliedCoupon = null;
   couponMsg("");
-  if (clearInput) $("#coCoupon").value = "";
+  if (clearInput) {
+    $("#coCoupon").value = "";
+    const box = $("#coCouponBox");
+    if (box) box.open = false;
+  }
 }
 
 function couponReasonText(chk) {
@@ -1145,7 +1358,7 @@ function renderSummary() {
 function readForm() {
   return {
     name: $("#coName").value.trim(),
-    phone: $("#coPhone").value.replace(/[\s-]/g, ""),
+    phone: normPhone($("#coPhone").value),
     governorate: $("#coGov").value,
     address: $("#coAddr").value.trim(),
     notes: $("#coNotes").value.trim()
@@ -1155,7 +1368,7 @@ function readForm() {
 function validate(f) {
   const errs = {};
   if (!f.name) errs.fName = "اكتب اسمك";
-  if (!/^01[0125]\d{8}$/.test(f.phone)) errs.fPhone = "اكتب رقم موبايل مصري صحيح";
+  if (!PHONE_RE.test(f.phone)) errs.fPhone = "اكتب رقم موبايل مصري صحيح";
   if (!f.governorate) errs.fGov = "اختار المحافظة";
   if (!f.address) errs.fAddr = "اكتب العنوان";
   return errs;
@@ -1207,7 +1420,7 @@ async function onSubmit(e) {
     const paid = calcTotals(items, form.governorate, settings, discount).total;
 
     const res = await createOrder({ customer: form, items, settings, coupon });
-    track(
+    if (!res.duplicate) track(
       "Purchase",
       { value: paid, currency: "EGP", content_type: "product", content_ids: items.map(i => i.productId), num_items: items.length },
       "CompletePayment",
@@ -1217,16 +1430,44 @@ async function onSubmit(e) {
     resetCoupon(true);
     $("#checkoutForm").reset();
     closeModal("checkoutModal");
+    saveMyOrder({ orderNo: res.orderNo, phone: form.phone, total: res.total ?? paid, at: Date.now() });
+    const trackPath = `track.html?o=${encodeURIComponent(res.orderNo)}&p=${encodeURIComponent(form.phone)}`;
     $("#orderNo").textContent = res.orderNo;
+    $("#orderTrackBtn").href = trackPath;
+    const waBtn = $("#orderWaBtn");
+    if (waBtn) {
+      const link = new URL(trackPath, location.href).href;
+      waBtn.href = "https://wa.me/?text=" + encodeURIComponent(`طلبي من 4th\nرقم الطلب: ${res.orderNo}\nتتبع الطلب: ${link}`);
+    }
+    renderMyOrdersBtn();
+    renderNav();
     openModal("orderDoneModal");
   } catch (err) {
-    console.error("order", err);
+    const expected = err && ["governorate-missing", "coupon-invalid", "coupon-used", "stock-changed", "price-changed", "timeout"].includes(err.message);
+    if (!expected) console.error("order", err);
     if (err && err.message === "governorate-missing") {
       toast("اختار المحافظة", "err");
     } else if (err && err.message === "coupon-invalid") {
       toast("الكود ده مش متاح", "err");
+    } else if (err && err.message === "coupon-used") {
+      couponMsg("الكود ده اتستخدم قبل كده بنفس الرقم", false);
+      toast("الكود ده اتستخدم قبل كده بنفس الرقم", "err");
+    } else if (err && (err.message === "stock-changed" || err.message === "price-changed")) {
+      // نحدّث السلة بالبيانات الجديدة من السيرفر (القطعة اللي خلصت بتتشال)
+      const asked = new Set(items.map(i => i.productId));
+      syncCart([...products.filter(p => !asked.has(p.id)), ...(err.fresh || [])]);
+      if (err.message === "stock-changed") {
+        closeModal("checkoutModal");
+        openPanel("cartDrawer");
+        toast("فيه قطع في السلة خلصت أو الكمية اتغيرت. راجع السلة وجرب تاني", "err");
+      } else {
+        renderSummary();
+        toast("سعر قطعة أو أكتر اتغير. راجع الإجمالي وأكّد الطلب تاني", "err");
+      }
+    } else if (err && err.message === "timeout") {
+      toast("النت ضعيف والطلب لسه ما اتأكدش. جرب تاني، ولو الطلب وصل مش هيتكرر", "err");
     } else if (err && err.code === "permission-denied") {
-      toast("الطلب اترفض من السيرفر. اتأكد إن قواعد Firestore منشورة", "err");
+      toast("الطلب اترفض. لو بعت طلب من نفس الرقم من أقل من دقيقة استنى شوية وجرب تاني", "err");
     } else {
       toast("حصل خطأ، جرب تاني", "err");
     }
@@ -1237,15 +1478,24 @@ async function onSubmit(e) {
 }
 
 /* ---------- Header scroll ---------- */
+let scrollTicking = false;
 function onScroll() {
-  const y = window.scrollY || document.documentElement.scrollTop;
-  $("#topbar").classList.toggle("scrolled", y > 24);
-  $("#toTop").classList.toggle("show", y > 700);
+  if (scrollTicking) return;
+  scrollTicking = true;
+  requestAnimationFrame(() => {
+    scrollTicking = false;
+    const y = window.scrollY || document.documentElement.scrollTop;
+    $("#topbar").classList.toggle("scrolled", y > 50);
+    $("#toTop").classList.toggle("show", y > 700);
+  });
 }
 
 /* ---------- UI bindings ---------- */
 function bindUI() {
-  $("#menuBtn").addEventListener("click", () => openPanel("sidebar"));
+  $("#menuBtn").addEventListener("click", () => {
+    openPanel("sidebar");
+    preloadAuth().catch(() => {});
+  });
   $("#cartBtn").addEventListener("click", () => openPanel("cartDrawer"));
   $("#searchBtn").addEventListener("click", openSearch);
   $("#checkoutBtn").addEventListener("click", openCheckout);
@@ -1261,8 +1511,13 @@ function bindUI() {
   const form = $("#checkoutForm");
   form.addEventListener("submit", onSubmit);
   form.addEventListener("input", clearFieldError);
+  $("#coPhone").addEventListener("blur", e => {
+    const v = normPhone(e.target.value);
+    if (v) e.target.value = v;
+  });
 
   $("#coCouponBtn").addEventListener("click", applyCoupon);
+  $("#orderCopyBtn").addEventListener("click", copyOrderNo);
   $("#coCoupon").addEventListener("input", () => {
     if (appliedCoupon) {
       resetCoupon();
@@ -1334,4 +1589,28 @@ function bindUI() {
   });
 
   bindEdit();
+  bindPrefetch();
+}
+
+// أول ما العميل يقف بالماوس أو يلمس لينك لصفحة تانية، بنسخّن الصفحة دي في الكاش
+const prefetched = new Set();
+function bindPrefetch() {
+  const warm = e => {
+    const a = e.target instanceof Element ? e.target.closest("a[href]") : null;
+    if (!a || a.target === "_blank" || prefetched.size >= 24) return;
+    let u;
+    try { u = new URL(a.href, location.href); } catch (err) { return; }
+    if (u.origin !== location.origin || !/\.html$/.test(u.pathname)) return;
+    if (/\/admin\.html$/.test(u.pathname)) return;
+    if (u.pathname === location.pathname && u.search === location.search) return;
+    const key = u.pathname + u.search;
+    if (prefetched.has(key)) return;
+    prefetched.add(key);
+    const l = document.createElement("link");
+    l.rel = "prefetch";
+    l.href = u.href;
+    document.head.appendChild(l);
+  };
+  document.addEventListener("pointerover", warm, { passive: true });
+  document.addEventListener("touchstart", warm, { passive: true });
 }

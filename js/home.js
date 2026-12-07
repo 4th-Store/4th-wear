@@ -1,12 +1,14 @@
 // js/home.js
 import { listen } from "./firebase.js";
+import { quickHtml } from "./quick.js";
 import { initShell, subscribeProducts, subscribeCollections, subscribeSettings } from "./shell.js";
-import { $, esc, money, byOrder, coverOf, firstImage, observeReveal } from "./utils.js";
+import { $, esc, money, byOrder, coverOf, firstImage, secondImage, observeReveal, setHtml, watchLoad, loadErrorHtml } from "./utils.js";
 
 let products = [];
 let collections = [];
 let offers = [];
 let siteSettings = {};
+let colsReady = false;
 
 initShell();
 
@@ -25,7 +27,14 @@ subscribeSettings(s => {
 
 subscribeCollections(list => {
   collections = list;
+  colsReady = true;
   renderCollections();
+});
+
+// لو الكوليكشنات ما جتش، نوري رسالة وزرار إعادة بدل شبكة فاضية
+watchLoad(() => colsReady, () => {
+  const grid = $("#colGrid");
+  if (grid) setHtml(grid, loadErrorHtml());
 });
 
 listen("offers", list => {
@@ -33,41 +42,67 @@ listen("offers", list => {
   renderOffers();
 });
 
-/* ---------- Collection cards ---------- */
+/* ---------- Collections: كل كوليكشن قسم لوحده بكل قطعه، واحد ورا التاني ---------- */
+const GROUPS = [
+  { key: "men", title: "قسم الرجالي", en: "Men's Section" },
+  { key: "women", title: "قسم الحريمي", en: "Women's Section" }
+];
+const gOf = x => (x && ["men", "women", "unisex"].includes(x.gender) ? x.gender : "men");
+
+function colBlock(c, list) {
+  const body = list.length
+    ? `<div class="feat-grid">${list.map(featCard).join("")}</div>`
+    : `<div class="col-soon"><span>4th</span><p>قريبًا</p></div>`;
+  return `
+      <section class="col-block" id="col-${esc(c.id)}">
+        <header class="col-head reveal">
+          <h3>${esc(c.name)}</h3>
+          <span class="col-count">${list.length ? `${list.length} قطعة` : "قريبًا"}</span>
+          ${list.length ? `<a class="col-all" href="collection.html?c=${encodeURIComponent(c.id)}">عرض الكل</a>` : ""}
+        </header>
+        ${body}
+      </section>`;
+}
+
 function renderCollections() {
   const grid = $("#colGrid");
   if (!grid) return;
+  if (!colsReady) return;
 
-  if (!collections.length) {
-    grid.innerHTML = `<div class="empty">الكوليكشنات هتظهر هنا قريب</div>`;
-    return;
+  const active = products.filter(p => p.active !== false);
+  const colIds = new Set(collections.map(c => c.id));
+  let html = "";
+
+  // قسم الرجالي ثم قسم الحريمي (الكوليكشن "للجنسين" بيظهر في الاتنين)
+  GROUPS.forEach(g => {
+    const cols = collections.filter(c => gOf(c) === g.key || gOf(c) === "unisex");
+    if (!cols.length) return;
+    const blocks = cols.map(c => {
+      const own = active.filter(p => p.collectionId === c.id);
+      // كوليكشن "للجنسين" بيظهر في الاتنين، والقطعة المحددة لقسم معين بتظهر في قسمها بس
+      const list = gOf(c) === "unisex" ? own.filter(p => !p.gender || gOf(p) === "unisex" || gOf(p) === g.key) : own;
+      return colBlock({ ...c, id: c.id }, list);
+    }).join("");
+    html += `
+      <div class="gender-sec" id="sec-${g.key}">
+        <h2 class="sec-title gender-title">${g.title}</h2>
+        ${blocks}
+      </div>`;
+  });
+
+  // قطع مش في أي كوليكشن
+  const loose = active.filter(p => !p.collectionId || !colIds.has(p.collectionId));
+  // القطع اللي في كوليكشن مخفي بتتشال من الشاشة (متفلترة في shell)
+  if (loose.length) {
+    html += `
+      <section class="col-block more-pieces" id="more-pieces">
+        <header class="col-head reveal"><h3>منتجات أخرى</h3><span class="col-count">${loose.length} قطعة</span></header>
+        <div class="feat-grid">${loose.map(featCard).join("")}</div>
+      </section>`;
   }
 
-  grid.innerHTML = collections.map((c, i) => {
-    const list = products.filter(p => p.active !== false && p.collectionId === c.id);
-    const cover = coverOf(list, 800);
-    const media = cover
-      ? `<img src="${esc(cover)}" alt="${esc(c.name)}" loading="lazy">`
-      : `<div class="ph">4th</div>`;
-
-    // collection with no visible pieces yet: show "coming soon" and don't link to an empty page
-    const soon = list.length === 0;
-    const tag = soon ? "div" : "a";
-    const attrs = soon
-      ? `class="col-card is-soon reveal"`
-      : `class="col-card reveal" href="collection.html?c=${encodeURIComponent(c.id)}"`;
-
-    return `
-      <${tag} ${attrs} style="--d:${i * 90}ms">
-        ${media}
-        <div class="cap">
-          <h3>${esc(c.name)}</h3>
-          <span>${soon ? "قريبًا" : `${list.length} قطعة`}</span>
-        </div>
-      </${tag}>`;
-  }).join("");
-
-  observeReveal(grid);
+  if (!html) html = `<div class="empty">الكوليكشنات هتظهر هنا قريب</div>`;
+  if (setHtml(grid, html)) observeReveal(grid);
 }
 
 /* ---------- Featured sections (best sellers / new arrivals) ---------- */
@@ -85,13 +120,14 @@ function discountPct(p) {
 
 function featCard(p, i) {
   const img = firstImage(p, 600);
+  const alt = secondImage(p, 600);
   const pct = discountPct(p);
-  const href = `collection.html?c=${encodeURIComponent(p.collectionId || "all")}&p=${encodeURIComponent(p.id)}`;
+  const href = `product.html?p=${encodeURIComponent(p.id)}`;
   const old = Number(p.oldPrice) || 0;
   const price = Number(p.price) || 0;
   return `
-    <a class="p-card reveal" href="${href}" style="--d:${i * 70}ms">
-      <div class="p-img">${pct ? `<span class="p-badge" dir="ltr">-${pct}%</span>` : ""}${img ? `<img src="${esc(img)}" alt="${esc(p.name)}" loading="lazy">` : `<div class="ph">4th</div>`}</div>
+    <a class="p-card reveal" href="${href}" style="--index:${i % 8}">
+      <div class="p-img">${pct ? `<span class="p-badge" dir="ltr">-${pct}%</span>` : ""}${img ? `<img src="${esc(img)}" alt="${esc(p.name)}" loading="lazy">` : `<div class="ph">4th</div>`}${alt ? `<img class="alt" src="${esc(alt)}" alt="" loading="lazy">` : ""}${quickHtml(p)}</div>
       <div class="p-info">
         <span class="p-code">${esc(p.code || "")}</span>
         <span class="p-name">${esc(p.name)}</span>
@@ -107,7 +143,7 @@ function renderFeatured() {
   const byId = new Map(products.map(p => [p.id, p]));
   const cfg = siteSettings.featured || {};
 
-  box.innerHTML = FEATURED.map(({ key, fallback }) => {
+  const html = FEATURED.map(({ key, fallback }) => {
     const c = cfg[key];
     if (!c || !c.enabled) return "";
     const list = (Array.isArray(c.ids) ? c.ids : [])
@@ -121,7 +157,7 @@ function renderFeatured() {
       </section>`;
   }).join("");
 
-  observeReveal(box);
+  if (setHtml(box, html)) observeReveal(box);
 }
 
 /* ---------- Ticker (شريط متحرك بعد الهيرو) ---------- */
@@ -130,7 +166,7 @@ const TICKER_DEFAULT = [
   "الدفع عند الاستلام",
   "شحن لكل المحافظات",
   "قطع مختارة بعناية",
-  "ملابس رجالي بتجمع بين الراحة والأناقة"
+  "ملابس وأحذية بتجمع بين الراحة والأناقة"
 ];
 
 function renderTicker() {
@@ -170,11 +206,11 @@ function renderReviews() {
     .filter(x => x && String(x.name || "").trim() && String(x.text || "").trim());
 
   if (!r.enabled || !items.length) {
-    box.innerHTML = "";
+    setHtml(box, "");
     return;
   }
 
-  box.innerHTML = `
+  const html = `
     <section class="section" id="reviews">
       <h2 class="sec-title">${esc(r.title || "آراء العملاء")}</h2>
       <div class="rev-grid">
@@ -190,7 +226,7 @@ function renderReviews() {
       </div>
     </section>`;
 
-  observeReveal(box);
+  if (setHtml(box, html)) observeReveal(box);
 }
 
 /* ---------- Offers ---------- */
@@ -200,13 +236,13 @@ function renderOffers() {
 
   const list = offers.filter(o => o.active !== false);
 
-  grid.innerHTML = list.map((o, i) => `
+  setHtml(grid, list.map((o, i) => `
     <article class="offer-card" data-offer style="animation:fadeUp .7s var(--ease) both;animation-delay:${i * 90}ms">
       <button class="offer-close" type="button" data-offer-close aria-label="اقفل">&times;</button>
       <span class="tag">عرض</span>
       <h3>${esc(o.title)}</h3>
       <p>${esc(o.text)}</p>
-    </article>`).join("");
+    </article>`).join(""));
 }
 
 // Visitor can close an offer card for this visit

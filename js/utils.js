@@ -1,9 +1,20 @@
 // js/utils.js
 const CLOUD_NAME = "khcjksrs";
 
+// رقم واتساب الاحتياطي (بصيغة دولية بدون +). لو رقم واتساب اتحدد من لوحة التحكم، هو اللي بيتستخدم.
+export const WHATSAPP_NUMBER = "201XXXXXXXXX";
+
 /* ---------- DOM helpers ---------- */
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+// بتغيّر محتوى العنصر بس لو الـHTML اتغير فعلًا، عشان الصفحة ما تفلكرش ولا الصور تتحمّل تاني من غير سبب.
+export function setHtml(el, html) {
+  if (!el || el.__html === html) return false;
+  el.__html = html;
+  el.innerHTML = html;
+  return true;
+}
 
 /* ---------- Text helpers ---------- */
 export function esc(v) {
@@ -19,6 +30,58 @@ export function money(n) {
 export function byOrder(a, b) {
   return (Number(a.order) || 0) - (Number(b.order) || 0);
 }
+
+/* ---------- Phone numbers ---------- */
+export const PHONE_RE = /^01[0125]\d{8}$/;
+
+// بتقبل أرقام عربي (٠١٠...) و+20 و0020 ومسافات وشرط، وبترجّعها بالشكل 01xxxxxxxxx
+export function normPhone(raw) {
+  let d = String(raw || "")
+    .replace(/[\u0660-\u0669]/g, c => String(c.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, c => String(c.charCodeAt(0) - 0x06F0))
+    .replace(/[\s\-().]/g, "");
+  if (d.startsWith("+20")) d = "0" + d.slice(3);
+  else if (d.startsWith("0020")) d = "0" + d.slice(4);
+  else if (/^20\d{10}$/.test(d)) d = "0" + d.slice(2);
+  else if (/^1[0125]\d{8}$/.test(d)) d = "0" + d;
+  return d;
+}
+
+// رقم واتساب بالشكل الدولي (بدون +): 2010xxxxxxxx
+export function waNum(raw) {
+  let d = String(raw || "").replace(/\D/g, "");
+  if (d.startsWith("00")) d = d.slice(2);
+  if (/^01[0125]\d{8}$/.test(d)) d = "2" + d;
+  return d;
+}
+
+/* ---------- Async helpers ---------- */
+export function withTimeout(promise, ms, tag = "timeout") {
+  let t;
+  const timer = new Promise((_, rej) => { t = setTimeout(() => rej(new Error(tag)), ms); });
+  return Promise.race([promise, timer]).finally(() => clearTimeout(t));
+}
+
+/* ---------- Load errors ---------- */
+// لو البيانات ما جتش (نت أو صلاحيات)، نعرض رسالة وزرار إعادة بدل شاشة تحميل للأبد.
+export function loadErrorHtml() {
+  return `<div class="load-error"><p>مقدرناش نحمّل البيانات. اتأكد من النت وجرب تاني.</p><button class="btn btn-ghost btn-sm" type="button" data-reload>إعادة المحاولة</button></div>`;
+}
+
+export function watchLoad(isReady, onFail, ms = 12000) {
+  let done = false;
+  const fail = () => {
+    if (done || isReady()) return;
+    done = true;
+    onFail();
+  };
+  window.addEventListener("data:error", fail, { once: true });
+  setTimeout(fail, ms);
+}
+
+document.addEventListener("click", e => {
+  if (e.target instanceof Element && e.target.closest("[data-reload]")) location.reload();
+});
 
 /* ---------- Images (Cloudinary) ---------- */
 // img can be a string URL or { publicId, url }
@@ -42,6 +105,18 @@ export function firstImage(product, w = 800) {
   for (const c of (product && product.colors) || []) {
     const u = colorImage(c, w);
     if (u) return u;
+  }
+  return "";
+}
+
+// الصورة التانية للقطعة (للـhover على الكارت): تاني صورة في أول لون، أو أول صورة في لون تاني
+export function secondImage(product, w = 800) {
+  const cols = (product && product.colors) || [];
+  const first = cols.find(c => c && c.images && c.images.length);
+  if (!first) return "";
+  if (first.images.length > 1) return imgUrl(first.images[1], w);
+  for (const c of cols) {
+    if (c !== first && c.images && c.images.length) return imgUrl(c.images[0], w);
   }
   return "";
 }
@@ -86,7 +161,7 @@ function resolve(target) {
 }
 
 function syncScrollLock() {
-  const anyOpen = $$(".panel.open, .modal.open").length > 0;
+  const anyOpen = $$(".panel.open, .modal.open").length > 0 || !!$(".pp-lightbox.open");
   document.body.style.overflow = anyOpen ? "hidden" : "";
 }
 
@@ -141,11 +216,22 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape") closeAll();
 });
 
-/* ---------- Reveal on scroll ---------- */
+/* ---------- Reveal on scroll (مرة واحدة بس) ---------- */
 let revealIO = null;
 
+// العناوين الكبيرة بتطلع من ورا خط وهمي (masked line reveal)
+function maskHeadings(root) {
+  return $$(".sec-title, .col-head h3", root)
+    .filter(h => !h.dataset.m)
+    .map(h => {
+      h.dataset.m = "1";
+      h.innerHTML = `<span class="mask"><span class="mask-in">${h.innerHTML}</span></span>`;
+      return h.firstElementChild;
+    });
+}
+
 export function observeReveal(root = document) {
-  const items = $$(".reveal", root).filter(el => !el.dataset.revealBound);
+  const items = [...$$(".reveal", root).filter(el => !el.dataset.revealBound), ...maskHeadings(root)];
   if (!items.length) return;
 
   if (!("IntersectionObserver" in window)) {

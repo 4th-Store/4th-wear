@@ -17,6 +17,14 @@
   <title>تتبع طلبك | 4th</title>
   <meta name="theme-color" content="#060608" />
   <link rel="icon" href="images/logo.png" />
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://res.cloudinary.com" crossorigin />
+  <link rel="modulepreload" href="js/shell.js" />
+  <link rel="modulepreload" href="js/firebase.js" />
+  <link rel="modulepreload" href="js/utils.js" />
+  <link rel="modulepreload" href="js/cart.js" />
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js" />
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Inter:wght@400;600;800&display=swap" rel="stylesheet" />
@@ -71,6 +79,8 @@
       <h1>تتبع طلبك</h1>
       <p>اكتب رقم الطلب ورقم الموبايل اللي عملت بيه الطلب</p>
     </header>
+
+    <section id="myOrders" class="my-orders" hidden></section>
 
     <form id="trackForm" class="tr-form" novalidate>
       <label class="field"><span>رقم الطلب</span>

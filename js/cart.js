@@ -123,8 +123,14 @@ export function clearCart() {
 // all: array of all products (from the live listener)
 // Removes items that are gone, caps quantities at stock,
 // and refreshes name, price, and image from the latest data.
-export function syncCart(all) {
+export function syncCart(all, { prune = true } = {}) {
   if (Array.isArray(all)) lastProducts = all;
+
+  // بيانات الكاش ممكن تكون قديمة: نحدّث بيها بس، ومانشيلش حاجة من السلة غير لما السيرفر يأكد
+  if (!prune) {
+    render();
+    return;
+  }
 
   const byId = new Map(lastProducts.map(p => [p.id, p]));
   const before = cart.length;
@@ -244,20 +250,17 @@ function render() {
   const totalEl = $("#cartTotal");
   if (totalEl) totalEl.textContent = money(subtotal);
 
-  // Free shipping note
+  // Free shipping note + progress bar
   const note = $("#shipNote");
   if (note) {
     const min = Number(settings.freeMinItems) || 2;
-    if (count >= min) {
-      note.textContent = "الشحن مجاني ✓";
-      note.classList.add("free");
-    } else {
-      const need = min - count;
-      note.textContent = need === 1
-        ? "أضف قطعة كمان والشحن يبقى مجاني"
-        : `أضف ${need} قطعة كمان والشحن يبقى مجاني`;
-      note.classList.remove("free");
-    }
+    const done = count >= min;
+    const need = Math.max(0, min - count);
+    const msg = done
+      ? "الشحن مجاني ✓"
+      : need === 1 ? "أضف قطعة كمان والشحن يبقى مجاني" : `أضف ${need} قطعة كمان والشحن يبقى مجاني`;
+    note.innerHTML = `<span class="ship-msg">${msg}</span><span class="ship-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${min}" aria-valuenow="${Math.min(count, min)}"><i style="width:${Math.min(100, Math.round(count / min * 100))}%"></i></span>`;
+    note.classList.toggle("free", done);
   }
 
   // Checkout button

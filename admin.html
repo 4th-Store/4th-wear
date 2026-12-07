@@ -13,57 +13,57 @@
   </script>
   <title>4th | لوحة التحكم</title>
   <link rel="icon" href="images/logo.png" />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Inter:wght@400;600;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;800&display=swap" rel="stylesheet" />
   <style>
     [hidden]{display:none !important}
     :root{color-scheme:dark}
     input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
-    select.input{background:#0b0b10;color:var(--text)}
+    select.input{background:#1e110a;color:var(--text)}
     .th-presets{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
-    .th-sw{display:inline-flex;align-items:center;gap:8px;padding:7px 14px 7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card2);color:var(--text);cursor:pointer;font:600 13px Cairo,sans-serif;transition:border-color .2s,box-shadow .2s}
+    .th-sw{display:inline-flex;align-items:center;gap:8px;padding:7px 14px 7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card2);color:var(--text);cursor:pointer;font:600 13px "IBM Plex Sans Arabic",sans-serif;transition:border-color .2s,box-shadow .2s}
     .th-sw i{width:16px;height:16px;border-radius:50%;background:var(--c);display:inline-block;box-shadow:0 0 0 2px rgba(255,255,255,.18)}
     .th-sw:hover{border-color:rgba(255,255,255,.3)}
     .th-sw.on{border-color:var(--accent);box-shadow:0 0 0 2px rgba(var(--accent-rgb),.35)}
     .th-preview{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:14px 16px;margin-top:12px;border:1px dashed var(--line);border-radius:12px}
-    .th-price{color:var(--accent-text);font:800 18px Inter,sans-serif}
+    .th-price{color:var(--accent-text);font:800 18px "Plus Jakarta Sans",sans-serif}
     .th-link{color:var(--accent-text);font-weight:700;text-decoration:underline;text-underline-offset:3px}
     *{box-sizing:border-box}
     :root{
-      --bg:#07070a; --card:#0f0f15; --card2:#15151d; --line:#24242d;
-      --text:#f4f4f5; --muted:#8d92a0;
-      --accent:#c1272d; --accent-rgb:193,39,45; --accent-text:#db4b50; --on-accent:#ffffff; --neon:var(--accent);
+      --bg:#1a0f09; --card:#261710; --card2:#2f1d14; --line:#3d2a1f;
+      --text:#f5efe6; --muted:#b3a28d;
+      --accent:#93c5fd; --accent-rgb:147,197,253; --accent-text:#93c5fd; --on-accent:#14212b; --neon:var(--accent);
       --ok:#22c55e; --bad:#ff3b4e;
     }
-    body{margin:0;background:var(--bg);color:var(--text);font:400 15px/1.6 Cairo,Inter,sans-serif}
+    body{margin:0;background:var(--bg);color:var(--text);font:400 15px/1.6 "IBM Plex Sans Arabic","Plus Jakarta Sans",sans-serif}
     h1,h2,h3{margin:0 0 10px}
     h2{font-size:20px}
     .hint{color:var(--muted);font-size:13px;margin:0 0 14px}
 
-    .fatal{position:fixed;top:0;left:0;right:0;z-index:1000;background:#3a0b12;color:#ffd0d6;padding:12px 16px;font:700 14px Cairo,sans-serif;border-bottom:1px solid var(--bad)}
+    .fatal{position:fixed;top:0;left:0;right:0;z-index:1000;background:#4a1a14;color:#ffd0d6;padding:12px 16px;font:700 14px "IBM Plex Sans Arabic",sans-serif;border-bottom:1px solid var(--bad)}
 
     .gate{min-height:100vh;display:grid;place-items:center;padding:20px}
     .gate-card{width:min(440px,100%);background:var(--card);border:1px solid var(--line);border-radius:20px;padding:34px 28px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5)}
-    .gate-logo{height:90px;filter:invert(1) drop-shadow(0 0 10px rgba(var(--accent-rgb),.45));margin-bottom:12px}
+    .gate-logo{height:90px;filter:invert(1);margin-bottom:12px}
     .gate-card p{color:var(--muted);margin:0 0 18px;word-break:break-word}
 
     .app{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
-    .side{position:sticky;top:0;height:100vh;background:#0b0b10;border-left:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:6px;overflow-y:auto}
-    .side-logo{height:44px;margin:0 auto 22px;filter:invert(1) drop-shadow(0 0 8px rgba(var(--accent-rgb),.4))}
-    .tab{display:flex;align-items:center;justify-content:space-between;width:100%;padding:12px 14px;border-radius:12px;border:1px solid transparent;background:none;color:#c9cbd1;font:700 15px Cairo,sans-serif;cursor:pointer;text-align:right;transition:.2s}
+    .side{position:sticky;top:0;height:100vh;background:#1e110a;border-left:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:6px;overflow-y:auto}
+    .side-logo{height:44px;margin:0 auto 22px;filter:invert(1)}
+    .tab{display:flex;align-items:center;justify-content:space-between;width:100%;padding:12px 14px;border-radius:12px;border:1px solid transparent;background:none;color:#dccdb6;font:700 15px "IBM Plex Sans Arabic",sans-serif;cursor:pointer;text-align:right;transition:.2s}
     .tab:hover{background:rgba(var(--accent-rgb),.07);color:#fff}
     .tab.active{background:linear-gradient(135deg,rgba(var(--accent-rgb),.18),rgba(var(--accent-rgb),.06));border-color:rgba(var(--accent-rgb),.45);color:var(--accent-text)}
     .side-foot{margin-top:auto;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:8px}
     .me{font-size:12px;color:var(--muted);word-break:break-all}
-    .badge{background:var(--neon);color:var(--on-accent);border-radius:999px;font:800 12px Inter,sans-serif;padding:2px 8px}
+    .badge{background:var(--neon);color:var(--on-accent);border-radius:999px;font:800 12px "Plus Jakarta Sans",sans-serif;padding:2px 8px}
     .main{padding:28px 32px;min-width:0}
     .main-head{margin-bottom:22px}
     .main-head h1{font-size:26px}
 
     .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:18px}
-    .card-sub{background:var(--card2);border:1px dashed #2c2c38;border-radius:14px;padding:14px;margin-bottom:12px}
-    .input{width:100%;background:#0a0a0f;border:1px solid #2a2a35;border-radius:12px;color:var(--text);padding:10px 12px;font:500 15px Cairo,sans-serif;outline:none;transition:border .2s,box-shadow .2s}
+    .card-sub{background:var(--card2);border:1px dashed #4a3427;border-radius:14px;padding:14px;margin-bottom:12px}
+    .input{width:100%;background:#1a0f09;border:1px solid #4a3427;border-radius:12px;color:var(--text);padding:10px 12px;font:500 15px "IBM Plex Sans Arabic",sans-serif;outline:none;transition:border .2s,box-shadow .2s}
     .input:focus{border-color:var(--neon);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.15)}
-    label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#c9cbd1;margin-bottom:12px}
+    label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#dccdb6;margin-bottom:12px}
     .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
     .sizes{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
     .sizes label{margin:0}
@@ -78,11 +78,11 @@
     input[type=file]{color:var(--muted);font-size:13px}
     .small-note{color:var(--muted);font-size:12.5px}
 
-    .btn,.btn-ghost,.btn-danger{border-radius:12px;padding:10px 18px;font:700 14px Cairo,sans-serif;cursor:pointer;border:1px solid transparent;transition:.2s;text-decoration:none;display:inline-block;text-align:center}
+    .btn,.btn-ghost,.btn-danger{border-radius:12px;padding:10px 18px;font:700 14px "IBM Plex Sans Arabic",sans-serif;cursor:pointer;border:1px solid transparent;transition:.2s;text-decoration:none;display:inline-block;text-align:center}
     .btn{background:var(--neon);color:var(--on-accent);box-shadow:0 0 18px rgba(var(--accent-rgb),.25)}
     .btn:hover{transform:translateY(-1px);box-shadow:0 0 26px rgba(var(--accent-rgb),.45)}
     .btn:disabled{opacity:.6;cursor:wait}
-    .btn-ghost{background:transparent;color:var(--text);border-color:#2c2c38}
+    .btn-ghost{background:transparent;color:var(--text);border-color:#4a3427}
     .btn-ghost:hover{border-color:var(--neon);color:var(--accent-text)}
     .btn-danger{background:rgba(255,59,78,.1);color:#ff7a86;border-color:rgba(255,59,78,.35)}
     .btn-danger:hover{background:var(--bad);color:#fff}
@@ -93,10 +93,10 @@
     .ri-main{flex:1;min-width:160px;display:flex;flex-direction:column}
     .ri-main small{color:var(--muted);font-size:12.5px}
     .ri-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-    .thumb-sm{width:56px;height:70px;object-fit:cover;border-radius:10px;background:#0a0a0f;border:1px solid var(--line)}
-    .chip{display:inline-block;padding:4px 10px;border-radius:999px;font:700 12px Cairo,sans-serif;border:1px solid}
+    .thumb-sm{width:56px;height:70px;object-fit:cover;border-radius:10px;background:#1a0f09;border:1px solid var(--line)}
+    .chip{display:inline-block;padding:4px 10px;border-radius:999px;font:700 12px "IBM Plex Sans Arabic",sans-serif;border:1px solid}
     .chip.ok{color:var(--ok);border-color:rgba(34,197,94,.4);background:rgba(34,197,94,.08)}
-    .chip.off{color:var(--muted);border-color:#2c2c38}
+    .chip.off{color:var(--muted);border-color:#4a3427}
     .chip.bad{color:#ff7a86;border-color:rgba(255,59,78,.4)}
     .chip.info{color:var(--accent-text);border-color:rgba(var(--accent-rgb),.4)}
     .clickable{cursor:pointer}
@@ -113,16 +113,34 @@
     .items td small{display:block;color:var(--muted)}
     .order-tot{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:14px;margin-bottom:12px}
     .status-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-    .pill{padding:7px 12px;border-radius:999px;border:1px solid #2c2c38;background:#0c0c12;color:#c9cbd1;font:700 12.5px Cairo,sans-serif;cursor:pointer}
+    .pill{padding:7px 12px;border-radius:999px;border:1px solid #4a3427;background:#1e110a;color:#dccdb6;font:700 12.5px "IBM Plex Sans Arabic",sans-serif;cursor:pointer}
     .pill:hover{border-color:var(--neon);color:#fff}
     .pill.on{background:var(--neon);color:var(--on-accent);border-color:transparent;cursor:default}
+    .order-warn{margin:0 0 10px;padding:8px 12px;border:1px solid rgba(255,191,94,.4);background:rgba(255,191,94,.08);color:#ffbf5e;border-radius:10px;font-size:13px;line-height:1.7}
+    .order-warn div+div{margin-top:2px}
 
     .toasts{position:fixed;bottom:20px;inset-inline-start:20px;display:flex;flex-direction:column;gap:8px;z-index:999}
-    .toast{background:#15151d;border:1px solid var(--line);border-inline-start:4px solid var(--neon);padding:12px 16px;border-radius:12px;min-width:240px;max-width:360px;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:tIn .35s}
+    .toast{background:#2f1d14;border:1px solid var(--line);border-inline-start:4px solid var(--neon);padding:12px 16px;border-radius:12px;min-width:240px;max-width:360px;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:tIn .35s}
     .toast.ok{border-inline-start-color:var(--ok)}
     .toast.err{border-inline-start-color:var(--bad)}
     @keyframes tIn{from{opacity:0;transform:translateY(10px)}}
 
+    /* ---- لمسة SaaS ---- */
+    .side{background:var(--bg);border-left:1px solid var(--line);padding:24px 14px}
+    .tab{transition:background .2s,color .2s,transform .2s}
+    .tab:hover{transform:translateX(-2px)}
+    .tab.active{background:var(--accent);border-color:transparent;color:var(--on-accent)}
+    .tab.active .badge{background:var(--on-accent);color:var(--accent)}
+    .main{background:radial-gradient(60% 40% at 90% 0,rgba(var(--accent-rgb),.07),transparent 70%)}
+    .main-head h1{font-size:28px;font-weight:700;letter-spacing:-.01em}
+    .card{box-shadow:0 14px 30px -18px rgba(0,0,0,.6)}
+    .card,.row-item,.order{transition:border-color .25s}
+    .row-item:hover,.order:hover{border-color:rgba(var(--accent-rgb),.4)}
+    .input:focus{box-shadow:0 0 0 3px rgba(var(--accent-rgb),.22)}
+    .btn{border-radius:12px;box-shadow:0 10px 22px -12px rgba(var(--accent-rgb),.7)}
+    .btn:hover{box-shadow:0 14px 26px -12px rgba(var(--accent-rgb),.9)}
+    .gate-card{border-radius:24px}
+    .gate-logo{filter:invert(1);height:84px}
     @media (max-width:860px){
       .app{grid-template-columns:1fr}
       .side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center}
@@ -194,7 +212,7 @@
       themeVars: () => ({}),
       applyTheme: () => {},
       PRESETS: [],
-      DEFAULT_ACCENT: "#c1272d",
+      DEFAULT_ACCENT: "#93c5fd",
       isHex: (v) => /^#[0-9a-fA-F]{6}$/.test(String(v || "").trim()),
     };
     const { themeVars, applyTheme, PRESETS, DEFAULT_ACCENT, isHex } = await import("./js/theme.js").catch(() => THEME_FALLBACK);
@@ -214,7 +232,7 @@
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import {
       getFirestore, collection, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc,
-      onSnapshot, writeBatch, runTransaction, serverTimestamp,
+      onSnapshot, writeBatch, runTransaction, serverTimestamp, query, orderBy, limit,
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     window.__adminReady = true;
@@ -232,12 +250,19 @@
     const db = getFirestore(fbApp);
 
     const CLOUD = { name: "khcjksrs", preset: "4th_products" };
-    const SIZES = ["S", "M", "L", "XL", "XXL"];
+    const APPAREL_SIZES = ["S", "M", "L", "XL", "XXL"];
+    const SHOE_SIZES = ["39", "40", "41", "42", "43", "44", "45"];
+    let curSizeType = "apparel";               // بيتغيّر مع اختيار "نوع المقاسات" في فورم القطعة
+    const sizesNow = () => (curSizeType === "shoes" ? SHOE_SIZES : APPAREL_SIZES);
+    const SIZES_ALL = [...APPAREL_SIZES, ...SHOE_SIZES];
+    const GENDER_LBL = { men: "رجالي", women: "حريمي", unisex: "للجنسين" };
+    const gOf = (x) => (x && GENDER_LBL[x.gender] ? x.gender : "men");
     const STATUSES = [
       ["new", "جديد"],
       ["confirmed", "تم التأكيد"],
       ["shipping", "جاري الشحن"],
       ["delivered", "تم التسليم"],
+      ["returned", "مرتجع"],
       ["cancelled", "ملغي"],
     ];
     const STATUS_LABEL = Object.fromEntries(STATUSES);
@@ -278,7 +303,7 @@
     const money = (n) => `${Number(n || 0).toLocaleString("en-US")} ج.م`;
     const imgUrl = (im) => (typeof im === "string" ? im : im?.url || "");
     const tsToStr = (t) => (t?.toDate ? t.toDate().toLocaleString("ar-EG") : "");
-    const zeroStock = () => Object.fromEntries(SIZES.map((s) => [s, 0]));
+    const zeroStock = () => Object.fromEntries(SIZES_ALL.map((s) => [s, 0]));
     const blankColor = () => ({ name: "", hex: "#111111", stock: zeroStock(), images: [], files: [] });
     const row = (main, actions, thumb = "") =>
       `<div class="row-item">${thumb}<div class="ri-main">${main}</div><div class="ri-actions">${actions}</div></div>`;
@@ -308,6 +333,7 @@
     const state = {
       tab: "products", me: null,
       collections: [], products: [], offers: [], orders: [], admins: [], coupons: [], settings: {},
+      ordersLimit: 100, ordersFull: false, showArchived: false,
     };
     let editingId = null;
     let colorDraft = [blankColor()];
@@ -332,6 +358,7 @@
     });
 
     async function doLogout() {
+      try { localStorage.removeItem("4th_adm"); } catch (e) {}
       await signOut(auth);
       location.reload();
     }
@@ -354,6 +381,7 @@
           return setGate(`الحساب ${email} مش أدمن. سجّل خروج وادخل بحساب الأدمن.`, "logout");
 
         state.me = email;
+        try { localStorage.setItem("4th_adm", "1"); } catch (e) {}
         $("userMail").textContent = email;
         $("gate").hidden = true;
         $("app").hidden = false;
@@ -398,16 +426,7 @@
         state.coupons = s.docs.map((d) => ({ id: d.id, ...d.data() }));
         renderList();
       });
-      listen(collection(db, "orders"), (s) => {
-        state.orders = s.docs
-          .map((d) => ({ id: d.id, ...d.data() }))
-          .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
-        const n = state.orders.filter((o) => o.status === "new").length;
-        const badge = $("newCount");
-        badge.hidden = !n;
-        badge.textContent = n;
-        renderList();
-      });
+      listenOrders();
       listen(doc(db, "settings", "site"), (s) => {
         state.settings = s.data() || {};
         if (state.tab === "settings") fillSettings();
@@ -418,6 +437,93 @@
         state.admins = s.docs.map((d) => ({ id: d.id, ...d.data() }));
         renderList();
       });
+    }
+
+    /* ================= الطلبات: آخر 100 بس + تنبيه صوتي للطلب الجديد ================= */
+    const BASE_TITLE = document.title;
+    let unsubOrders = null;
+    let ordersSeen = null; // null = أول تحميل (مانطلعش صوت على الطلبات القديمة)
+
+    function beep() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AC();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.type = "sine";
+        osc.frequency.value = 880;
+        gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.5);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.55);
+        setTimeout(() => ctx.close(), 900);
+      } catch (e) {}
+    }
+
+    function listenOrders() {
+      if (unsubOrders) unsubOrders();
+      const q = query(collection(db, "orders"), orderBy("createdAt", "desc"), limit(state.ordersLimit));
+      unsubOrders = onSnapshot(q, (s) => {
+        state.orders = s.docs.map((d) => ({ id: d.id, ...d.data() }));
+        state.ordersFull = s.docs.length >= state.ordersLimit;
+
+        const fresh = [];
+        if (ordersSeen) {
+          s.docChanges().forEach((c) => {
+            if (c.type === "added" && !ordersSeen.has(c.doc.id) && c.doc.data().status === "new") fresh.push(c.doc.id);
+          });
+        }
+        ordersSeen = ordersSeen || new Set();
+        s.docs.forEach((d) => ordersSeen.add(d.id));
+
+        const n = state.orders.filter((o) => o.status === "new" && !o.archived).length;
+        const badge = $("newCount");
+        badge.hidden = !n;
+        badge.textContent = n;
+        document.title = n ? `(${n}) ${BASE_TITLE}` : BASE_TITLE;
+
+        if (fresh.length) {
+          beep();
+          toast(fresh.length === 1 ? "وصل طلب جديد" : `وصلك ${fresh.length} طلبات جديدة`, "ok");
+        }
+        renderList();
+      }, (e) => {
+        console.error(e);
+        toast(`خطأ في القراءة: ${friendly(e)}`, "error");
+      });
+    }
+
+    // الأرقام اللي بتبدأ بعلامة تتعامل كنص عشان Excel ما ينفّذهاش كمعادلة
+    function csvCell(v) {
+      let t = String(v ?? "");
+      if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;
+      return `"${t.replace(/"/g, '""')}"`;
+    }
+
+    function exportOrdersCsv() {
+      const head = ["رقم الطلب", "التاريخ", "الحالة", "الاسم", "الموبايل", "المحافظة", "العنوان", "ملاحظات",
+        "الأصناف", "المجموع", "الكوبون", "الخصم", "الشحن", "الإجمالي", "مؤرشف"];
+      const rows = state.orders.map((o) => {
+        const c = o.customer || {};
+        const items = (o.items || [])
+          .map((i) => `${i.name} (${i.colorName}/${i.size}) x${i.qty}`).join(" | ");
+        return [o.orderNo || o.id, tsToStr(o.createdAt), STATUS_LABEL[o.status] || o.status, c.name, c.phone,
+          c.governorate, c.address, c.notes, items, o.subtotal, o.coupon || "", o.discount || 0, o.shipping,
+          o.total, o.archived ? "نعم" : ""];
+      });
+      const csv = "\uFEFF" + [head, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n");
+      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `orders-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      toast(`اتصدّر ${rows.length} طلب`, "ok");
     }
 
     /* ================= التبويبات ================= */
@@ -434,6 +540,16 @@
         </section>
 
         <section class="card">
+          <div class="inline-form" style="justify-content:space-between;flex-wrap:wrap;gap:12px">
+            <div style="flex:1;min-width:240px">
+              <h2>لينكات القطع</h2>
+              <p class="hint" style="margin:0">كل قطعة ليها لينك مباشر تنزله على انستجرام أو فيسبوك أو واتساب، ولما حد يدوس عليه بيفتح القطعة على طول. زرار "نسخ الرابط" جنب كل قطعة بيجيب لينك القطعة دي، والزرار ده بينسخ لينكات كل القطع الظاهرة مع أسمائها وأسعارها.</p>
+            </div>
+            <button class="btn" type="button" data-act="plinkAll">نسخ لينكات كل القطع</button>
+          </div>
+        </section>
+
+        <section class="card">
           <h2 id="pFormTitle">إضافة قطعة جديدة</h2>
           <p class="hint">كود القطعة لازم يكون مختلف عن أي قطعة تانية. كل لون ليه مقاسات وصور.</p>
           <form id="prodForm">
@@ -441,6 +557,8 @@
               <label>اسم القطعة<input id="pName" class="input" required /></label>
               <label>كود القطعة<input id="pCode" class="input" dir="ltr" placeholder="مثلاً UB-001" required /></label>
               <label>الكوليكشن<select id="pCol" class="input"></select></label>
+              <label>القسم<select id="pGender" class="input"><option value="men">رجالي (Men)</option><option value="women">حريمي (Women)</option><option value="unisex">للجنسين (Unisex)</option></select></label>
+              <label>نوع المقاسات<select id="pType" class="input"><option value="apparel">هدوم (S – XXL)</option><option value="shoes">أحذية (39 – 45)</option></select></label>
               <label>السعر (ج.م)<input id="pPrice" type="number" min="1" class="input" required /></label>
               <label>السعر قبل الخصم (اختياري)<input id="pOld" type="number" min="1" class="input" /></label>
               <label>الخامة<input id="pMat" class="input" /></label>
@@ -466,6 +584,7 @@
           <p class="hint">كل كوليكشن بيظهر له قسم في الموقع وزرار في شريط الكوليكشنات.</p>
           <form id="colForm" class="inline-form">
             <input id="colName" class="input" placeholder="مثلاً: الهوديز والسويت شيرت" />
+            <select id="colGender" class="input" style="max-width:180px"><option value="men">رجالي</option><option value="women">حريمي</option><option value="unisex">للجنسين</option></select>
             <button class="btn" type="submit">+ إضافة</button>
           </form>
         </section>
@@ -488,7 +607,11 @@
       orders: () => `
         <section class="card">
           <h2>الطلبات</h2>
-          <p class="hint">لما تغيّر الحالة لـ "تم التأكيد" المخزون بيتخصم تلقائياً مرة واحدة. ولو الطلب اتلغى بعد كده، المخزون بيرجع.</p>
+          <p class="hint">لما تغيّر الحالة لـ "تم التأكيد" المخزون بيتخصم تلقائياً مرة واحدة. ولو الطلب اتلغى أو رجع مرتجع، المخزون بيرجع. التأكيد بيتوقف لو المخزون مش كفاية.</p>
+          <div class="status-row" style="margin-top:12px">
+            <button class="btn-ghost sm" type="button" data-act="ordersCsv">تصدير الطلبات CSV</button>
+            <button class="btn-ghost sm" type="button" id="archBtn" data-act="toggleArchived">عرض الأرشيف</button>
+          </div>
         </section>
         <div id="list"></div>`,
 
@@ -676,8 +799,10 @@
         el.innerHTML = state.collections.map((c) => {
           const n = state.products.filter((p) => p.collectionId === c.id).length;
           return row(
-            `<b>${esc(c.name)}</b><small>${n} قطعة</small>`,
-            `<button class="btn-ghost sm" data-act="colEdit" data-id="${c.id}">تعديل الاسم</button>
+            `<b>${esc(c.name)}</b><small>${n} قطعة · ${GENDER_LBL[gOf(c)]} · ${c.hidden ? "مخفي عن الموقع" : "ظاهر"}</small>`,
+            `<button class="btn-ghost sm" data-act="colHide" data-id="${c.id}" data-val="${c.hidden ? "1" : ""}">${c.hidden ? "إظهار" : "إخفاء"}</button>
+             <button class="btn-ghost sm" data-act="colGender" data-id="${c.id}">القسم</button>
+             <button class="btn-ghost sm" data-act="colEdit" data-id="${c.id}">تعديل الاسم</button>
              <button class="btn-danger sm" data-act="colDel" data-id="${c.id}">حذف</button>`
           );
         }).join("") || empty("لسه مفيش كوليكشنات. ضيف أول كوليكشن فوق أو اضغط الزرار الأزرق في تبويب القطع.");
@@ -693,6 +818,7 @@
           return row(
             `<b>${esc(p.name)}</b><small>${esc(p.code || "بدون كود")} · ${esc(col?.name || "بدون كوليكشن")} · ${money(p.price)}</small>`,
             `<span class="chip ${p.active ? "ok" : "off"} clickable" data-act="toggle" data-id="${p.id}" data-val="${!!p.active}">${p.active ? "ظاهرة" : "مخفية"}</span>
+             <button class="btn-ghost sm" data-act="plink" data-id="${p.id}">نسخ الرابط</button>
              <button class="btn-ghost sm" data-act="edit" data-id="${p.id}">تعديل</button>
              <button class="btn-danger sm" data-act="delp" data-id="${p.id}">حذف</button>`,
             thumb
@@ -729,7 +855,11 @@
       }
 
       if (t === "orders") {
-        el.innerHTML = state.orders.map(orderCard).join("") || empty("لسه مفيش طلبات");
+        const ab = $("archBtn");
+        if (ab) ab.textContent = state.showArchived ? "رجوع للطلبات" : "عرض الأرشيف";
+        const shown = state.orders.filter((o) => !!o.archived === state.showArchived);
+        el.innerHTML = (shown.map(orderCard).join("") || empty(state.showArchived ? "الأرشيف فاضي" : "لسه مفيش طلبات"))
+          + (state.ordersFull ? `<div style="text-align:center;margin-top:8px"><button class="btn-ghost" type="button" data-act="moreOrders">عرض طلبات أقدم</button></div>` : "");
       }
 
       if (t === "admins") {
@@ -739,14 +869,32 @@
             `<b dir="ltr">${esc(a.id)}</b><small>${owner ? "مالك الموقع" : "أدمن"}</small>`,
             owner
               ? `<span class="chip info">Owner</span>`
-              : `<button class="btn-danger sm" data-act="admRm" data-id="${esc(a.id)}">حذف</button>`
+              : a.id === state.me
+                ? `<span class="chip info">انت</span>`
+                : `<button class="btn-danger sm" data-act="admRm" data-id="${esc(a.id)}">حذف</button>`
           );
         }).join("") || empty("مفيش أدمنز");
       }
     }
 
+    // تحذيرات بتساعدك تلاحظ طلب سعره اتلاعب فيه أو القطعة اتغيّرت
+    function orderWarnings(o) {
+      const w = [];
+      const items = o.items || [];
+      const sum = items.reduce((n, i) => n + (Number(i.price) || 0) * (Number(i.qty) || 0), 0);
+      if (sum !== Number(o.subtotal)) w.push(`مجموع الأصناف ${money(sum)} مش مطابق للمجموع المسجل ${money(o.subtotal)}`);
+      items.forEach((i) => {
+        const p = state.products.find((x) => x.id === i.productId);
+        if (!p) w.push(`${i.name}: القطعة مش موجودة دلوقتي`);
+        else if (Number(p.price) !== Number(i.price))
+          w.push(`${i.name}: السعر وقت الطلب ${money(i.price)} والسعر الحالي ${money(p.price)}`);
+      });
+      return w;
+    }
+
     function orderCard(o) {
-      const cls = o.status === "delivered" ? "ok" : o.status === "cancelled" ? "bad" : "info";
+      const cls = o.status === "delivered" ? "ok" : (o.status === "cancelled" || o.status === "returned") ? "bad" : "info";
+      const warns = o.status === "new" ? orderWarnings(o) : [];
       const c = o.customer || {};
       return `
         <div class="order">
@@ -769,6 +917,7 @@
                 <td>${money((Number(i.price) || 0) * (Number(i.qty) || 0))}</td>
               </tr>`).join("")}
           </table>
+          ${warns.length ? `<div class="order-warn">راجع قبل التأكيد:${warns.map((w) => `<div>• ${esc(w)}</div>`).join("")}</div>` : ""}
           <div class="order-tot">
             <span>المجموع ${money(o.subtotal)}</span>
             ${o.coupon ? `<span>كوبون <b dir="ltr">${esc(o.coupon)}</b>: -${money(o.discount)}</span>` : ""}
@@ -780,10 +929,22 @@
             ${STATUSES.map(([k, l]) => `
               <button class="pill ${o.status === k ? "on" : ""}" data-act="status" data-id="${o.id}" data-s="${k}" ${o.status === k ? "disabled" : ""}>${l}</button>
             `).join("")}
-            <button class="btn-danger sm" data-act="orderDel" data-id="${o.id}">حذف الطلب</button>
+            <button class="btn-ghost sm" data-act="orderLink" data-id="${o.id}">نسخ رابط التتبع</button>
+            ${o.archived
+              ? `<button class="btn-ghost sm" data-act="orderUnarchive" data-id="${o.id}">استرجاع من الأرشيف</button>
+                 <button class="btn-danger sm" data-act="orderDel" data-id="${o.id}">حذف نهائي</button>`
+              : `<button class="btn-ghost sm" data-act="orderArchive" data-id="${o.id}">أرشفة</button>`}
           </div>
         </div>`;
     }
+
+    document.addEventListener("change", (e) => {
+      if (e.target && e.target.id === "pType") {
+        syncColors();               // نحفظ الأرقام الحالية قبل تبديل الشبكة
+        curSizeType = e.target.value;
+        renderColors();
+      }
+    });
 
     /* ================= الألوان في فورم القطعة ================= */
     function syncColors() {
@@ -792,7 +953,7 @@
       colorDraft = qsa(".color-block", box).map((b, i) => {
         const prev = colorDraft[i] || {};
         const stock = {};
-        SIZES.forEach((s) => {
+        sizesNow().forEach((s) => {
           stock[s] = Math.max(0, Number(b.querySelector(`[data-size="${s}"]`).value) || 0);
         });
         const picked = b.querySelector(".c-files").files;
@@ -820,7 +981,7 @@
             <label>الكود اللوني<input class="input c-hex" type="color" value="${esc(c.hex)}" /></label>
           </div>
           <div class="sizes">
-            ${SIZES.map((s) => `
+            ${sizesNow().map((s) => `
               <label>${s}<input class="input" type="number" min="0" data-size="${s}" value="${Number(c.stock?.[s]) || 0}" /></label>
             `).join("")}
           </div>
@@ -864,6 +1025,9 @@
       $("pName").value = p.name || "";
       $("pCode").value = p.code || "";
       $("pCol").value = p.collectionId || "";
+      $("pGender").value = gOf(p);
+      $("pType").value = p.sizeType === "shoes" ? "shoes" : "apparel";
+      curSizeType = $("pType").value;
       $("pPrice").value = p.price || "";
       $("pOld").value = p.oldPrice ?? "";
       $("pMat").value = p.material || "";
@@ -893,6 +1057,7 @@
       const f = $("prodForm");
       if (!f) return;
       f.reset();
+      curSizeType = "apparel";
       $("pFormTitle").textContent = "إضافة قطعة جديدة";
       colorDraft = [blankColor()];
       renderColors();
@@ -938,6 +1103,8 @@
           name,
           code,
           collectionId: $("pCol").value || null,
+          gender: $("pGender").value,
+          sizeType: $("pType").value,
           price,
           oldPrice: oldRaw ? Number(oldRaw) : null,
           material: $("pMat").value.trim(),
@@ -1005,6 +1172,7 @@
     }
 
     /* ================= الطلبات ================= */
+    // تغيير الحالة + المخزون + التتبع + تحرير الكوبون في عملية واحدة: يا كلهم يتحفظوا يا مفيش حاجة تتغير.
     async function setStatus(orderId, status) {
       const ref = doc(db, "orders", orderId);
       await runTransaction(db, async (tx) => {
@@ -1013,40 +1181,66 @@
         const o = snap.data();
         const deducted = !!o.stockDeducted;
         const needDeduct = ["confirmed", "shipping", "delivered"].includes(status) && !deducted;
-        const needRestore = status === "cancelled" && deducted;
+        const needRestore = ["cancelled", "returned"].includes(status) && deducted;
         let stockDeducted = deducted;
+        const items = o.items || [];
 
+        // كل القراءات الأول
+        const prods = {};
         if (needDeduct || needRestore) {
-          // كل القراءات الأول
-          const ids = [...new Set((o.items || []).map((i) => i.productId))];
-          const prods = {};
+          const ids = [...new Set(items.map((i) => i.productId))];
           for (const id of ids) {
             const ps = await tx.get(doc(db, "products", id));
             if (ps.exists()) prods[id] = ps.data();
           }
+        }
 
-          // تعديل المخزون في الذاكرة
-          for (const it of o.items || []) {
-            const p = prods[it.productId];
-            if (!p) continue;
-            const color = (p.colors || []).find((c) => c.name === it.colorName);
-            if (!color) continue;
-            const cur = Number(color.stock?.[it.size]) || 0;
-            const qty = Number(it.qty) || 1;
-            color.stock = {
-              ...(color.stock || {}),
-              [it.size]: needDeduct ? Math.max(0, cur - qty) : cur + qty,
-            };
+        if (needDeduct || needRestore) {
+          // نجمع الكمية المطلوبة لكل (قطعة + لون + مقاس)
+          const need = new Map();
+          for (const it of items) {
+            const k = `${it.productId}|${it.colorName}|${it.size}`;
+            need.set(k, { it, qty: (need.get(k)?.qty || 0) + (Number(it.qty) || 1) });
           }
 
-          // كل الكتابات بعد القراءات
-          for (const id of Object.keys(prods)) {
-            tx.update(doc(db, "products", id), { colors: prods[id].colors });
+          if (needDeduct) {
+            const short = [];
+            for (const { it, qty } of need.values()) {
+              const color = (prods[it.productId]?.colors || []).find((c) => c.name === it.colorName);
+              const cur = color ? Number(color.stock?.[it.size]) || 0 : 0;
+              if (!color) short.push(`${it.name} (${it.colorName} / ${it.size}): القطعة أو اللون مش موجود`);
+              else if (cur < qty) short.push(`${it.name} (${it.colorName} / ${it.size}): المتاح ${cur} والمطلوب ${qty}`);
+            }
+            if (short.length) throw new Error("المخزون مش كفاية، الحالة ماتغيرتش:\n" + short.join("\n"));
+          }
+
+          for (const { it, qty } of need.values()) {
+            const color = (prods[it.productId]?.colors || []).find((c) => c.name === it.colorName);
+            if (!color) continue;
+            const cur = Number(color.stock?.[it.size]) || 0;
+            color.stock = { ...(color.stock || {}), [it.size]: needDeduct ? cur - qty : cur + qty };
           }
           stockDeducted = needDeduct;
         }
 
+        // كل الكتابات بعد القراءات
+        for (const id of Object.keys(prods)) {
+          tx.update(doc(db, "products", id), { colors: prods[id].colors });
+        }
         tx.update(ref, { status, stockDeducted, updatedAt: serverTimestamp() });
+
+        // صفحة تتبع العميل
+        if (o.orderNo && o.customer?.phone) {
+          tx.set(
+            doc(db, "tracking", `${o.orderNo}_${o.customer.phone}`),
+            { orderNo: o.orderNo, status, updatedAt: serverTimestamp() },
+            { merge: true }
+          );
+          // لو الطلب اتلغى أو رجع، العميل يقدر يستخدم كود الخصم تاني
+          if (["cancelled", "returned"].includes(status) && o.coupon) {
+            tx.delete(doc(db, "couponUse", `${o.coupon}_${o.customer.phone}`));
+          }
+        }
       });
     }
 
@@ -1076,7 +1270,7 @@
       "الدفع عند الاستلام",
       "شحن لكل المحافظات",
       "قطع مختارة بعناية",
-      "ملابس رجالي بتجمع بين الراحة والأناقة",
+      "ملابس وأحذية بتجمع بين الراحة والأناقة",
     ];
 
     function renderPresets(current) {
@@ -1276,11 +1470,15 @@
       toast("اتحفظت الإضافات", "ok");
     }
 
+    /* ================= لينكات القطع ================= */
+    // لينك القطعة: product.html?p=رقم_القطعة (بيفتح القطعة على طول لأي حد)
+    const productLink = (p) => new URL(`product.html?p=${encodeURIComponent(p.id)}`, location.href).href;
+
     /* ================= الكوبونات + تتبع الطلب ================= */
     async function addCoupon() {
       const code = $("cpCode").value.trim().toUpperCase().replace(/\s+/g, "");
-      if (!/^[A-Z0-9_-]{2,30}$/.test(code))
-        throw new Error("الكود حروف إنجليزي وأرقام بس (من 2 لـ 30)، ممكن - و _");
+      if (!/^[A-Z0-9_-]{6,30}$/.test(code))
+        throw new Error("الكود حروف إنجليزي وأرقام بس (من 6 لـ 30)، ممكن - و _. الكود الطويل أصعب في التخمين");
       if (state.coupons.some((c) => c.id === code)) throw new Error("الكود ده موجود قبل كده");
 
       const type = $("cpType").value === "fixed" ? "fixed" : "percent";
@@ -1299,22 +1497,6 @@
       toast("اتضاف الكوبون", "ok");
     }
 
-    // صفحة تتبع الطلب بتقرا من tracking/{رقم الطلب}_{الموبايل}، فبنحدّثها مع كل تغيير حالة
-    async function syncTracking(orderId, status) {
-      const o = state.orders.find((x) => x.id === orderId);
-      if (!o?.orderNo || !o?.customer?.phone) return;
-      try {
-        await setDoc(
-          doc(db, "tracking", `${o.orderNo}_${o.customer.phone}`),
-          { orderNo: o.orderNo, status, updatedAt: serverTimestamp() },
-          { merge: true }
-        );
-      } catch (err) {
-        console.error("tracking", err);
-        toast("الحالة اتغيرت، لكن تحديث صفحة التتبع فشل. راجع قواعد Firestore.", "error");
-      }
-    }
-
     /* ================= الكوليكشنات / العروض / الأدمنز ================= */
     async function addCollection() {
       const input = $("colName");
@@ -1324,6 +1506,8 @@
         throw new Error("الاسم ده موجود قبل كده");
       await addDoc(collection(db, "collections"), {
         name,
+        gender: $("colGender").value,
+        hidden: false,
         order: Date.now(),
         createdAt: serverTimestamp(),
       });
@@ -1420,6 +1604,32 @@
           b.closest(".rv-row")?.remove();
           break;
 
+        case "plink": {
+          const p = state.products.find((x) => x.id === id);
+          if (!p) throw new Error("القطعة مش موجودة");
+          await navigator.clipboard.writeText(productLink(p));
+          toast(p.active === false ? "اتنسخ الرابط (القطعة مخفية حاليًا، مش هتظهر للعملاء)" : "اتنسخ لينك القطعة", "ok");
+          break;
+        }
+
+        case "plinkAll": {
+          const list = state.products.filter((x) => x.active !== false);
+          if (!list.length) throw new Error("مفيش قطع ظاهرة");
+          const text = list.map((x) => `${x.name} · ${money(x.price)}\n${productLink(x)}`).join("\n\n");
+          await navigator.clipboard.writeText(text);
+          toast(`اتنسخ لينكات ${list.length} قطعة`, "ok");
+          break;
+        }
+
+        case "orderLink": {
+          const o = state.orders.find((x) => x.id === id);
+          if (!o?.orderNo || !o?.customer?.phone) throw new Error("بيانات الطلب ناقصة");
+          const url = new URL(`track.html?o=${encodeURIComponent(o.orderNo)}&p=${encodeURIComponent(o.customer.phone)}`, location.href).href;
+          await navigator.clipboard.writeText(url);
+          toast("اتنسخ رابط التتبع، ابعته للعميل", "ok");
+          break;
+        }
+
         case "cpToggle":
           await updateDoc(doc(db, "coupons", id), { active: b.dataset.val !== "true" });
           break;
@@ -1477,6 +1687,19 @@
           break;
         }
 
+        case "colHide": {
+          await updateDoc(doc(db, "collections", id), { hidden: !b.dataset.val });
+          break;
+        }
+
+        case "colGender": {
+          const c = state.collections.find((x) => x.id === id);
+          const v = (prompt("القسم: men (رجالي) / women (حريمي) / unisex (للجنسين)", gOf(c)) || "").trim().toLowerCase();
+          if (!GENDER_LBL[v]) throw new Error("اكتب men أو women أو unisex");
+          await updateDoc(doc(db, "collections", id), { gender: v });
+          break;
+        }
+
         case "colDel": {
           if (!confirm("تحذف الكوليكشن؟ القطع اللي جواه هتفضل بدون كوليكشن.")) break;
           const batch = writeBatch(db);
@@ -1499,12 +1722,36 @@
 
         case "status":
           await setStatus(id, b.dataset.s);
-          await syncTracking(id, b.dataset.s);
           toast(`الحالة بقت: ${STATUS_LABEL[b.dataset.s]}`, "ok");
           break;
 
+        case "ordersCsv":
+          exportOrdersCsv();
+          break;
+
+        case "toggleArchived":
+          state.showArchived = !state.showArchived;
+          renderList();
+          break;
+
+        case "moreOrders":
+          state.ordersLimit += 100;
+          ordersSeen = null;
+          listenOrders();
+          break;
+
+        case "orderArchive":
+          await updateDoc(doc(db, "orders", id), { archived: true, updatedAt: serverTimestamp() });
+          toast("اتنقل للأرشيف", "ok");
+          break;
+
+        case "orderUnarchive":
+          await updateDoc(doc(db, "orders", id), { archived: false, updatedAt: serverTimestamp() });
+          toast("رجع من الأرشيف", "ok");
+          break;
+
         case "orderDel":
-          if (confirm("تحذف الطلب نهائياً؟")) {
+          if (confirm("تحذف الطلب نهائياً؟ الأفضل تنقله للأرشيف بدل ما تحذفه.")) {
             const o = state.orders.find((x) => x.id === id);
             await deleteDoc(doc(db, "orders", id));
             if (o?.orderNo && o?.customer?.phone)
@@ -1513,6 +1760,8 @@
           break;
 
         case "admRm":
+          if (id === state.me) throw new Error("مينفعش تشيل نفسك من الأدمنز");
+          if (state.admins.length <= 1) throw new Error("ده آخر أدمن، مينفعش يتشال");
           if (confirm(`تشيل ${id} من الأدمنز؟`)) await deleteDoc(doc(db, "admins", id));
           break;
       }

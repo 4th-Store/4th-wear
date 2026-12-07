@@ -1,27 +1,79 @@
 // js/i18n.js
-// ترجمة الموقع: English (افتراضي) / عربي
+// ترجمة الموقع: عربي (افتراضي) / English
 // الملف مستقل، ومش بيعتمد على أي ملف تاني.
 // بيترجم النصوص الثابتة، والنصوص اللي بتتحقن بعد التحميل (زي السلة والمنتجات والرسايل).
 
 const STORE_KEY = "4th_lang";
-const DEFAULT_LANG = "ar";
+const DEFAULT_LANG = "en";   // الإنجليزي هو الافتراضي
 
 // [عربي, English]
 const PAIRS = [
+  // ===== التصميم الجديد =====
+  ["كل المنتجات", "All products"],
+  ["الكل", "All"],
+  ["عليها خصم", "On sale"],
+  ["الترتيب", "Sort"],
+  ["المميزة", "Featured"],
+  ["السعر: من الأقل", "Price: low to high"],
+  ["السعر: من الأعلى", "Price: high to low"],
+  ["قطعة", "pieces"],
+  ["مفيش قطع عليها خصم دلوقتي.", "No pieces on sale right now."],
+  ["إضافة سريعة", "Quick add"],
+  ["عرض الكل", "View all"],
+  ["قسم الرجالي", "Men's Section"],
+  ["قسم الحريمي", "Women's Section"],
+  ["منتجات أخرى", "More Pieces"],
+  ["استفسر عبر واتساب", "Ask on WhatsApp"],
+  ["المقاس:", "Size:"],
   // ===== عام =====
-  ["4th | ملابس رجالي", "4th | Men's Clothing"],
+  ["4th | ملابس وأحذية", "4th | Apparel & Footwear"],
   ["الرئيسية", "Home"],
   ["من نحن", "About us"],
   ["الكوليكشنات", "Collections"],
   ["الكوليكشنات هتظهر هنا قريب", "Collections will appear here soon"],
   ["كل المنتجات", "All products"],
-  ["تسوق الآن", "Shop now"],
-  ["ملابس رجالي بتجمع بين الراحة والأناقة", "Men's wear that blends comfort and style"],
+  ["تسوق الآن", "Shop Now"],
+  ["استكشف الكوليكشن", "Explore Collection"],
+  ["ملابس وأحذية بتجمع بين الراحة والأناقة", "4th — Contemporary Apparel & Footwear for Everyone"],
   ["اشتري أي قطعتين والشحن مجاني", "Buy any 2 pieces and get free shipping"],
-  ["4th براند ملابس رجالي، بنختار كل قطعة بعناية عشان تقدّم أناقة عملية تناسب يومك.", "4th is a men's clothing brand. We choose every piece with care to bring you practical elegance for your day."],
+  ["4th براند ملابس وأحذية للجميع، بنختار كل قطعة بعناية عشان تقدّم أناقة عملية تناسب يومك.", "4th is an apparel & footwear brand for everyone. We choose every piece with care to bring you practical elegance for your day."],
   ["© 4th. كل الحقوق محفوظة.", "© 4th. All rights reserved."],
   ["عرض", "Offer"],
   ["قريبًا", "Coming soon"],
+  ["اسأل عن القطعة على واتساب", "Ask about this piece on WhatsApp"],
+  ["اسأل عن القطعة واتساب", "Ask about this piece on WhatsApp"],
+  ["التفاصيل", "Details"],
+  ["قطع تانية ممكن تعجبك", "You may also like"],
+  ["متوفر", "In stock"],
+  ["آخر قطع", "Last pieces"],
+  ["نفدت الكمية", "Sold out"],
+  ["خلص", "Out of stock"],
+  ["اللون:", "Color:"],
+  ["المقاس:", "Size:"],
+  ["اختار المقاس", "Choose a size"],
+  ["اتضافت للسلة", "Added to cart"],
+  ["الخامة", "Material"],
+  ["الشحن والدفع", "Shipping & payment"],
+  ["مشاركة", "Share"],
+  ["مشاركة القطعة", "Share this piece"],
+  ["نسخ الرابط", "Copy link"],
+  ["اتنسخ الرابط", "Link copied"],
+  ["تيليجرام", "Telegram"],
+  ["تكبير", "Zoom"],
+  ["السابق", "Previous"],
+  ["التالي", "Next"],
+  ["اقفل", "Close"],
+  ["وفّر", "You save"],
+  ["★ الأكثر مبيعًا", "★ Best seller"],
+  ["متبقي قطعة واحدة بس", "Only 1 left"],
+  ["ممكن تكون اتشالت أو اللينك مش صحيح.", "It may have been removed, or the link isn't correct."],
+  ["تسوق كل المنتجات", "Shop all products"],
+  ["نسخ الرقم", "Copy number"],
+  ["اتنسخ الرقم", "Number copied"],
+  ["احتفظ برقم الطلب. الدفع عند الاستلام. الطلب اتحفظ على جهازك وتقدر تتابعه في أي وقت.", "Keep your order number. Cash on delivery. Your order is saved on this device, so you can track it any time."],
+  ["طلباتك على الجهاز ده", "Your orders on this device"],
+  ["تم الطلب:", "Ordered:"],
+  ["الطلب لسه بيتراجع وهنأكده قريب", "Your order is being reviewed and we'll confirm it soon"],
   ["قطع مختارة بعناية", "Carefully selected pieces"],
   ["الأكثر مبيعًا", "Best sellers"],
   ["وصل حديثًا", "New arrivals"],
@@ -56,7 +108,7 @@ const PAIRS = [
   ["آخر تحديث:", "Last update:"],
   ["تم استلام طلبك", "Order received"],
   ["تم تأكيد الطلب", "Order confirmed"],
-  ["جاري الشحن", "Shipping"],
+  ["جاري الشحن", "Out for delivery"],
   ["تم التسليم", "Delivered"],
   ["تم إلغاء الطلب", "Order cancelled"],
   ["شحن لكل المحافظات", "Shipping to all governorates"],
@@ -93,9 +145,9 @@ const PAIRS = [
   ["حفظ", "Save"],
   ["حفظ الوصف", "Save description"],
   ["إلغاء", "Cancel"],
-  ["إغلاق", "Close"],
+  ["إغلاق", "Dismiss"],
   ["جاري التحميل...", "Loading..."],
-  ["جاري التحميل", "Loading..."],
+  ["جاري التحميل", "Loading"],
 
   // ===== رسايل التعديل والإعدادات =====
   ["اتحفظ التعديل", "Saved"],
@@ -120,10 +172,9 @@ const PAIRS = [
 
   // ===== السلة =====
   ["المقاس ده خلص", "This size is sold out"],
-  ["اتضافت للسلة", "Added to cart"],
   ["الشحن مجاني ✓", "Free shipping ✓"],
   ["أضف قطعة كمان والشحن يبقى مجاني", "Add 1 more item for free shipping"],
-  ["المجموع الفرعي", "Subtotal"],
+  ["المجموع الفرعي", "Sub-total"],
   ["الإجمالي", "Total"],
 
   // ===== الدفع والطلب =====
@@ -184,10 +235,41 @@ const PAIRS = [
   ["البحر الأحمر", "Red Sea"],
   ["الوادي الجديد", "New Valley"],
   ["مطروح", "Matrouh"],
+  ["عندك كود خصم؟ (اختياري)", "Have a discount code? (optional)"],
+  ["احفظ لينك التتبع على واتساب", "Save the tracking link on WhatsApp"],
+  ["سياسة الخصوصية", "Privacy policy"],
+  ["الاستبدال والاسترجاع", "Exchange & returns"],
+  ["مقدرناش نحمّل البيانات. اتأكد من النت وجرب تاني.", "We couldn't load the data. Check your connection and try again."],
+  ["إعادة المحاولة", "Try again"],
+  ["الكود ده اتستخدم قبل كده بنفس الرقم", "This code was already used with this number"],
+  ["فيه قطع في السلة خلصت أو الكمية اتغيرت. راجع السلة وجرب تاني", "Some items sold out or their quantity changed. Review your cart and try again"],
+  ["سعر قطعة أو أكتر اتغير. راجع الإجمالي وأكّد الطلب تاني", "A price has changed. Review the total and confirm your order again"],
+  ["النت ضعيف والطلب لسه ما اتأكدش. جرب تاني، ولو الطلب وصل مش هيتكرر", "Weak connection and the order isn't confirmed yet. Try again; if it already arrived it won't be duplicated"],
+  ["الطلب اترفض. لو بعت طلب من نفس الرقم من أقل من دقيقة استنى شوية وجرب تاني", "Order rejected. If you placed an order with the same number less than a minute ago, wait a bit and try again"],
+  ["تم إرجاع الطلب", "Order returned"],
+  ["مرتجع", "Returned"],
 ];
 
 // نصوص فيها أرقام (ديناميكية)
 const PATTERNS = [
+  {
+    ar: /^متبقي (\d+) قطع بس$/,
+    en: /^Only (\d+) left$/,
+    toEn: (m) => `Only ${m[1]} left`,
+    toAr: (m) => `متبقي ${m[1]} قطع بس`,
+  },
+  {
+    ar: /^متبقي (\d+)$/,
+    en: /^(\d+) left$/,
+    toEn: (m) => `${m[1]} left`,
+    toAr: (m) => `متبقي ${m[1]}`,
+  },
+  {
+    ar: /^الدفع عند الاستلام فقط\. الشحن لكل المحافظات وبيبدأ من (\d+) ج\.م، ومجاني لما تطلب (\d+) قطع أو أكتر\.$/,
+    en: /^Cash on delivery only\. Shipping to all governorates starting from (\d+) EGP, free when you order (\d+) or more pieces\.$/,
+    toEn: (m) => `Cash on delivery only. Shipping to all governorates starting from ${m[1]} EGP, free when you order ${m[2]} or more pieces.`,
+    toAr: (m) => `الدفع عند الاستلام فقط. الشحن لكل المحافظات وبيبدأ من ${m[1]} ج.م، ومجاني لما تطلب ${m[2]} قطع أو أكتر.`,
+  },
   {
     ar: /^الكود ده بيشتغل على طلبات من (\d+) ج\.م فأكتر$/,
     en: /^This code works on orders of (\d+) EGP or more$/,
@@ -231,10 +313,10 @@ const ATTRS = ["placeholder", "title", "aria-label", "alt"];
 
 let current = DEFAULT_LANG;
 try {
+  // الاختيار اليدوي للعميل بس هو اللي بيغيّر اللغة. إعداد "اللغة الافتراضية" القديم اتلغى.
   const saved = localStorage.getItem(STORE_KEY);
-  const def = localStorage.getItem("4th_deflang");
-  if (saved === "ar" || saved === "en") current = saved;
-  else if (def === "ar" || def === "en") current = def;
+  if (saved === "ar") current = "ar";
+  localStorage.removeItem("4th_deflang");
 } catch (e) {}
 
 function translateText(str, lang) {
@@ -397,6 +479,7 @@ function init() {
   injectUI();
   updateButton();
   walk(document.documentElement);
+  document.documentElement.classList.remove("lang-pending");
 
   new MutationObserver(onMutations).observe(document.documentElement, {
     childList: true,

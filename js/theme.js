@@ -1,25 +1,29 @@
 // js/theme.js
 // ألوان الموقع. اللون الإضافي (accent) بيتحدد من لوحة التحكم، وهنا بنحسب منه باقي الألوان:
 //  --accent       لون الأزرار والخلفيات
-//  --accent-text  نفس اللون لكن بيتفتّح تلقائي لو غامق، عشان الكلام والأسعار تفضل مقروءة على الخلفية السودا
+//  --accent-text  نفس اللون لكن بيتفتّح تلقائي لو غامق، عشان الكلام يفضل مقروء على البني الغامق
+//  --accent-ink   نفس اللون لكن بيتغمّق تلقائي لو فاتح (زي البيبي بلو)، عشان الكلام يفضل مقروء على الكريمي
 //  --on-accent    لون الكلام فوق الأزرار (أسود أو أبيض، حسب أوضح تباين)
 const CACHE_KEY = "4th_theme_v1";
+const LEGACY_ACCENTS = ["#c1272d", "#8ec5ff", "#9ec5fe"]; // ألوان قديمة: بتتحوّل تلقائي للأزرق الجديد
 
-export const DEFAULT_ACCENT = "#c1272d";
+export const DEFAULT_ACCENT = "#93c5fd";
 
 export const PRESETS = [
-  { name: "أحمر داكن", color: "#c1272d" },
+  { name: "سكاي بلو (الأساسي)", color: "#93c5fd" },
+  { name: "كريمي", color: "#f5efe6" },
+  { name: "بني", color: "#6b4a38" },
   { name: "ذهبي", color: "#d6b36a" },
-  { name: "بوردو", color: "#8c1d3a" },
-  { name: "أحمر ناري", color: "#e63946" },
+  { name: "أزرق ملكي", color: "#4f7cff" },
   { name: "نحاسي", color: "#c8774a" },
   { name: "زيتي", color: "#8a9a4b" },
-  { name: "أزرق", color: "#4f7cff" },
-  { name: "فضي", color: "#c4c9d2" }
+  { name: "أحمر داكن", color: "#a8323a" }
 ];
 
-// سطح الكروت (أقرب خلفية للنص). التباين المطلوب 4.5 زي معيار WCAG للنص العادي.
-const SURFACE = [15, 15, 21];
+// الأسطح: البني الغامق (للنص على الهيدر والهيرو والفوتر) والكريمي (للنص على باقي الصفحة).
+// التباين المطلوب 4.5 زي معيار WCAG للنص العادي.
+const DARK_SURFACE = [54, 36, 25];
+const PAPER_SURFACE = [245, 239, 230];
 const MIN_CONTRAST = 4.5;
 
 export function isHex(v) {
@@ -81,26 +85,37 @@ function hslToRgb([h, s, l]) {
 
 // hex -> object of CSS variables
 export function themeVars(hex) {
-  const accent = isHex(hex) ? String(hex).trim().toLowerCase() : DEFAULT_ACCENT;
+  let accent = isHex(hex) ? String(hex).trim().toLowerCase() : DEFAULT_ACCENT;
+  if (LEGACY_ACCENTS.includes(accent)) accent = DEFAULT_ACCENT;
   const rgb = hexToRgb(accent);
 
-  // نسخة للنص: بنفتّح اللون شوية شوية لحد ما التباين يبقى كويس
+  // نسخة للنص على الغامق: بنفتّح اللون شوية شوية لحد ما التباين يبقى كويس
   const hsl = rgbToHsl(rgb);
   let text = rgb;
   let guard = 0;
-  while (contrast(text, SURFACE) < MIN_CONTRAST && hsl[2] < 0.94 && guard++ < 60) {
+  while (contrast(text, DARK_SURFACE) < MIN_CONTRAST && hsl[2] < 0.94 && guard++ < 60) {
     hsl[2] += 0.015;
     text = hslToRgb(hsl);
   }
 
-  // أبيض فوق الألوان الغامقة والحمرا (لو التباين كويس)، وأسود فوق الفاتحة زي الدهبي والفضي
-  const onAccent = contrast(rgb, [255, 255, 255]) >= 4 ? "#ffffff" : "#0a0a0a";
+  // نسخة للنص على الكريمي: بنغمّق اللون لحد ما يبقى مقروء
+  const hslInk = rgbToHsl(rgb);
+  let ink = rgb;
+  guard = 0;
+  while (contrast(ink, PAPER_SURFACE) < MIN_CONTRAST && hslInk[2] > 0.06 && guard++ < 80) {
+    hslInk[2] -= 0.015;
+    ink = hslToRgb(hslInk);
+  }
+
+  // أبيض فوق الألوان الغامقة، وبني غامق فوق الفاتحة زي البيبي بلو والكريمي والدهبي
+  const onAccent = contrast(rgb, [255, 255, 255]) >= 4 ? "#ffffff" : "#14212b";
 
   return {
     "--accent": accent,
     "--accent-rgb": rgb.join(","),
     "--accent-soft": `rgba(${rgb.join(",")},.14)`,
     "--accent-text": toHex(text),
+    "--accent-ink": toHex(ink),
     "--on-accent": onAccent
   };
 }

@@ -50,7 +50,7 @@
 </main>
 
 <script type="module">
-  import { db, preloadAuth, onUser, loginWithGoogle, checkIsAdmin, MAX_PER_MINUTE, createOrder } from "./js/firebase.js";
+  import { db, preloadAuth, onUser, loginWithGoogle, checkIsAdmin, createOrder } from "./js/firebase.js";
   import { normPhone, PHONE_RE } from "./js/utils.js";
   import {
     collection, doc, getDoc, getDocs, setDoc, deleteDoc, query, where, limit, serverTimestamp
@@ -80,7 +80,7 @@
     ["track.html", "trackForm", "تتبع الطلب"],
     ["admin.html", "plinkAll", "لوحة التحكم"],
     ["css/style.css", "pp-stage", "التصميم"],
-    ["js/firebase.js", "MAX_PER_MINUTE", "الطلبات وحد الـ20"],
+    ["js/firebase.js", "trackingExists", "الطلبات والتتبع"],
     ["js/cart.js", "cart:add", "السلة"],
     ["js/shell.js", "PHONE_ERR", "الهيدر والدفع"],
     ["js/home.js", "railHtml", "الرئيسية"],
@@ -115,7 +115,6 @@
     bad.forEach(b => { if (PHONE_RE.test(normPhone(b))) { fail++; row("phones", JSON.stringify(b), "bad", "اتقبل", "لازم يترفض"); } });
     row("phones", "normPhone", fail ? "bad" : "ok", fail ? "فيه أخطاء" : "تمام",
       `${good.length} صيغة صحيحة اتقبلت و${bad.length} غلط اترفضت · النوع: ${typeof normPhone(1012070513)}`);
-    row("phones", "rate limit", MAX_PER_MINUTE === 20 ? "ok" : "warn", "حد " + MAX_PER_MINUTE, "الطلب رقم " + MAX_PER_MINUTE + " لنفس الرقم في الدقيقة بيترفض");
   }
 
   /* ---------- 3) Firebase كزائر ---------- */
@@ -131,7 +130,6 @@
     await t("settings/site", async () => (await getDoc(doc(db, "settings", "site"))).exists() ? "موجود" : "مش موجود (هيستخدم الافتراضي)");
     await t("coupons/{code}", async () => { await getDoc(doc(db, "coupons", "DIAG-NOPE-000")); return "القراءة بالكود مسموحة"; });
     await t("tracking/{id}", async () => { await getDoc(doc(db, "tracking", "4TH-00000000-AAAA_01000000000")); return "القراءة بالرقم مسموحة"; });
-    await t("orderLimits/{phone}", async () => { await getDoc(doc(db, "orderLimits", "01000000000")); return "القراءة مسموحة"; });
     await t("couponUse/{id}", async () => { await getDoc(doc(db, "couponUse", "DIAG-NOPE-000_01000000000")); return "القراءة مسموحة"; });
     // منتجات من غير active: لازم تتحمّل كل المنتجات المفعّلة بس
     try {
@@ -154,7 +152,6 @@
     await mustDeny("admins (read)", () => getDocs(collection(db, "admins")), "قايمة الأدمنز خاصة");
     await mustDeny("products (write)", () => setDoc(doc(db, "products", "diag-test"), { x: 1 }), "الكتابة للأدمن بس");
     await mustDeny("orders (junk create)", () => setDoc(doc(db, "orders", "4TH-00000000-AAAA"), { junk: true }), "الطلب لازم يطابق الشكل المسموح");
-    await mustDeny("orderLimits (junk)", () => setDoc(doc(db, "orderLimits", "01000000000"), { n: 999, start: new Date(), last: new Date() }), "العداد مينفعش يتزوّر");
   }
 
   /* ---------- 5) الأدمن ---------- */
@@ -187,7 +184,6 @@
       return s.size + " كوليكشن" + (noG ? ` — ${noG} من غير قسم (هتتحسب رجالي)` : "");
     });
     await t("coupons (list)", async () => (await getDocs(collection(db, "coupons"))).size + " كوبون");
-    await t("orderLimits (list)", async () => (await getDocs(collection(db, "orderLimits"))).size + " مستند");
     await t("admins (list)", async () => (await getDocs(collection(db, "admins"))).size + " أدمن");
   }
 

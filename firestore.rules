@@ -1,3 +1,6 @@
+// 4th: Firestore rules
+// الطلبات مفيهاش أي حد للتكرار أو وقت انتظار: نفس الرقم يقدر يبعت أي عدد من الطلبات.
+// (الكوبون لسه لمرة واحدة لكل رقم موبايل، وده منفصل عن الطلبات.)
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -59,39 +62,6 @@ service cloud.firestore {
         && request.resource.data.at == request.time
         && existsAfter(/databases/$(database)/documents/orders/$(request.resource.data.orderNo));
       allow update: if false;
-      allow delete: if isAdmin();
-    }
-
-    // حد الطلبات: لو نفس رقم الموبايل بعت 20 طلب (أو أكتر) في أقل من دقيقة، الطلب رقم 20 بيترفض.
-    // المستند فيه: start = بداية الدقيقة الحالية، n = عدد الطلبات فيها، last = وقت آخر كتابة.
-    // بيتكتب مع الطلب في نفس الـ batch. العميل يقدر يقرا مستند رقمه بس (get) عشان يعرف الحالة.
-    // لتغيير الحد: غيّر الرقم 19 تحت (= الحد - 1) وكمان MAX_PER_MINUTE في js/firebase.js.
-    function limitDocOk(phone, d) {
-      return phone.matches('01[0125][0-9]{8}')
-        && d.keys().hasOnly(['start', 'n', 'last'])
-        && d.last == request.time;
-    }
-
-    match /orderLimits/{phone} {
-      allow get: if phone.matches('01[0125][0-9]{8}') || isAdmin();
-      allow list: if isAdmin();
-      // أول طلب لرقم جديد
-      allow create: if limitDocOk(phone, request.resource.data)
-        && request.resource.data.n == 1
-        && request.resource.data.start == request.time;
-      allow update: if limitDocOk(phone, request.resource.data)
-        && (
-          // الدقيقة القديمة خلصت: نبدأ دقيقة جديدة (بيدعم كمان المستندات القديمة اللي فيها last بس)
-          (request.time > resource.data.get('start', timestamp.date(2000, 1, 1)) + duration.value(60, 's')
-            && request.resource.data.start == request.time
-            && request.resource.data.n == 1)
-          ||
-          // لسه في نفس الدقيقة: نزود العداد طول ما لسه ما وصلش للحد (20)
-          (request.time <= resource.data.get('start', timestamp.date(2000, 1, 1)) + duration.value(60, 's')
-            && resource.data.get('n', 0) < 19
-            && request.resource.data.start == resource.data.start
-            && request.resource.data.n == resource.data.n + 1)
-        );
       allow delete: if isAdmin();
     }
 
@@ -157,8 +127,7 @@ service cloud.firestore {
                   && d.total == d.subtotal - d.discount + d.shipping)
               : (!('discount' in d) && d.total == d.subtotal + d.shipping))
         && d.createdAt == request.time
-        && d.updatedAt == request.time
-        && getAfter(/databases/$(database)/documents/orderLimits/$(d.customer.phone)).data.last == request.time;
+        && d.updatedAt == request.time;
     }
 
     // الطلبات: الزائر يرسل طلب جديد بشكل سليم بس. الأدمن بس يقرأ ويعدل ويحذف.

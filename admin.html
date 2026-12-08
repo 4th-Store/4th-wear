@@ -1256,6 +1256,42 @@
       });
     }
 
+    // حذف الطلب نهائيًا من غير ما المخزون أو الكوبون يضيعوا:
+    //  - لو المخزون اتخصم (والطلب مش "اتسلم") بيرجع، عشان الحذف مايسيبش قطع مخصومة.
+    //  - كود الخصم بيتحرر للعميل (لو الطلب مش "اتسلم").
+    //  - صفحة التتبع بتتشال. كله في عملية واحدة.
+    async function deleteOrderSafe(orderId) {
+      await runTransaction(db, async (tx) => {
+        const ref = doc(db, "orders", orderId);
+        const snap = await tx.get(ref);
+        if (!snap.exists()) return;
+        const o = snap.data();
+        const items = o.items || [];
+        const keep = o.status === "delivered";
+        const prods = {};
+
+        if (o.stockDeducted && !keep) {
+          for (const pid of [...new Set(items.map((i) => i.productId))]) {
+            const ps = await tx.get(doc(db, "products", pid));
+            if (ps.exists()) prods[pid] = ps.data();
+          }
+          for (const it of items) {
+            const color = (prods[it.productId]?.colors || []).find((c) => c.name === it.colorName);
+            if (!color) continue;
+            const cur = Number(color.stock?.[it.size]) || 0;
+            color.stock = { ...(color.stock || {}), [it.size]: cur + (Number(it.qty) || 1) };
+          }
+          for (const pid of Object.keys(prods)) tx.update(doc(db, "products", pid), { colors: prods[pid].colors });
+        }
+
+        tx.delete(ref);
+        if (o.orderNo && o.customer?.phone) {
+          tx.delete(doc(db, "tracking", `${o.orderNo}_${o.customer.phone}`));
+          if (o.coupon && !keep) tx.delete(doc(db, "couponUse", `${o.coupon}_${o.customer.phone}`));
+        }
+      });
+    }
+
     /* ================= الإعدادات ================= */
     async function saveSettings() {
       const num = (id, def) => {
@@ -1764,10 +1800,8 @@
 
         case "orderDel":
           if (confirm("تحذف الطلب نهائياً؟ الأفضل تنقله للأرشيف بدل ما تحذفه.")) {
-            const o = state.orders.find((x) => x.id === id);
-            await deleteDoc(doc(db, "orders", id));
-            if (o?.orderNo && o?.customer?.phone)
-              deleteDoc(doc(db, "tracking", `${o.orderNo}_${o.customer.phone}`)).catch(() => {});
+            await deleteOrderSafe(id);
+            toast("اتحذف الطلب", "ok");
           }
           break;
 

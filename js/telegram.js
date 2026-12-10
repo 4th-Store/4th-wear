@@ -25,7 +25,7 @@ function buildMessage(o) {
   if (c.notes) lines.push(`📝 <b>ملاحظات:</b> ${esc(c.notes)}`);
   lines.push(``, `📦 <b>الطلبات:</b>`);
   o.items.forEach((i, n) => {
-    const color = i.colorName ? ` | ${esc(i.colorName)}` : "";
+    const color = i.colorName && i.colorName !== "STD" ? ` | ${esc(i.colorName)}` : "";
     lines.push(`${n + 1}. ${esc(i.name)}${color} | مقاس ${esc(sizeTxt(i.size))} | ×${i.qty} | ${egp(i.price)}`);
   });
   lines.push(``, `💵 <b>المجموع:</b> ${egp(o.subtotal)}`);

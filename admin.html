@@ -252,16 +252,30 @@
     const CLOUD = { name: "khcjksrs", preset: "4th_products" };
     // "XXL" هو نفسه 2XL (المفتاح القديم اتساب عشان المخزون والطلبات القديمة)
     const APPAREL_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL", "5XL"];
+    const NO_COLOR = "STD";                     // لون داخلي للقطع من غير ألوان (مابيظهرش للعميل)
+    const colLbl = (n) => (n === NO_COLOR ? "—" : n);
+    let curNoColor = false;
     const ONE_SIZES = ["ONE"];                  // قطع من غير مقاسات: ساعات / عطور / إكسسوارات
     const sizeLbl = (s) => (s === "ONE" ? "One Size" : s === "XXL" ? "2XL" : s);
     const NOSIZE_RE = /watch|perfume|fragrance|cologne|accessor|wallet|belt|sunglass|ساع[ةات]|عطر|عطور|اكسسوار|إكسسوار|أكسسوار/i;
+    const NOSIZE_NAME_RE = /perfume|fragrance|cologne|\bwatch(?!\s*cap)\b|عطر|عطور|ساع[ةات]/i;
     const isNoSize = (p) => {
       if (!p) return false;
+      if (p.noSize === false) return false;
       if (p.noSize === true || p.sizeExempt === true || p.oneSize === true) return true;
       const t = String(p.sizeType || "").toLowerCase();
       if (["none", "nosize", "onesize", "one"].includes(t)) return true;
-      if (p.sizeType) return false;
-      return NOSIZE_RE.test([p.category, p.type, p.productType, ...(Array.isArray(p.tags) ? p.tags : [p.tags])].filter(Boolean).join(" "));
+      if (t === "shoes") return false;
+      return NOSIZE_RE.test([p.category, p.type, p.productType, ...(Array.isArray(p.tags) ? p.tags : [p.tags])].filter(Boolean).join(" ")) || NOSIZE_NAME_RE.test(String(p.name || ""));
+    };
+    // مخزون قديم تحت S/M/L لقطعة من غير مقاسات → بيتجمع تحت ONE
+    const normStock = (p) => {
+      if (!p || !isNoSize(p) || !Array.isArray(p.colors)) return p;
+      return { ...p, colors: p.colors.map((c) => {
+        const st = (c && c.stock) || {};
+        if (st.ONE !== undefined) return c;
+        return { ...c, stock: { ...st, ONE: Object.values(st).reduce((x, v) => x + (Number(v) || 0), 0) } };
+      }) };
     };
     const SHOE_SIZES = ["39", "40", "41", "42", "43", "44", "45"];
     let curSizeType = "apparel";               // بيتغيّر مع اختيار "نوع المقاسات" في فورم القطعة
@@ -438,7 +452,7 @@
         renderList();
       });
       listen(collection(db, "products"), (s) => {
-        state.products = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort(byOrder);
+        state.products = s.docs.map((d) => normStock({ id: d.id, ...d.data() })).sort(byOrder);
         if (state.tab === "extras") refreshPickers();
         renderList();
       });
@@ -533,7 +547,7 @@
       const rows = state.orders.map((o) => {
         const c = o.customer || {};
         const items = (o.items || [])
-          .map((i) => `${i.name} (${i.colorName}/${sizeLbl(i.size)}) x${i.qty}`).join(" | ");
+          .map((i) => `${i.name} (${[i.colorName === NO_COLOR ? "" : i.colorName, sizeLbl(i.size)].filter(Boolean).join("/")}) x${i.qty}`).join(" | ");
         return [o.orderNo || o.id, tsToStr(o.createdAt), STATUS_LABEL[o.status] || o.status, c.name, c.phone,
           c.governorate, c.address, c.notes, items, o.subtotal, o.coupon || "", o.discount || 0, o.shipping,
           o.total, o.archived ? "نعم" : ""];
@@ -582,6 +596,8 @@
               <label>كود القطعة<input id="pCode" class="input" dir="ltr" placeholder="مثلاً UB-001" required /></label>
               <label>الكوليكشن<select id="pCol" class="input"></select></label>
               <label>القسم<select id="pGender" class="input"><option value="men">رجالي (Men)</option><option value="women">حريمي (Women)</option><option value="unisex">للجنسين (Unisex)</option></select></label>
+              <label>ظهور في الصفحة الرئيسية (لو من غير كوليكشن)<select id="pHomeSec" class="input"><option value="">مايظهرش في قسم (في "كل المنتجات" بس)</option><option value="men">قسم الرجالي</option><option value="women">قسم الحريمي</option><option value="both">الاتنين</option></select></label>
+              <label>الألوان<select id="pColorMode" class="input"><option value="colors">بألوان</option><option value="none">من غير ألوان (إكسسوارات)</option></select></label>
               <label>نوع المقاسات<select id="pType" class="input"><option value="apparel">هدوم (XS – 5XL)</option><option value="shoes">أحذية (39 – 45)</option><option value="none">من غير مقاسات (ساعات / عطور / إكسسوارات)</option></select></label>
               <label>السعر (ج.م)<input id="pPrice" type="number" min="1" class="input" required /></label>
               <label>السعر قبل الخصم (اختياري)<input id="pOld" type="number" min="1" class="input" /></label>
@@ -592,7 +608,7 @@
             <h3 style="margin-top:8px">الألوان والمقاسات</h3>
             <div id="colors"></div>
             <div class="form-actions">
-              <button class="btn-ghost" type="button" data-act="addcolor">+ لون جديد</button>
+              <button class="btn-ghost" type="button" data-act="addcolor" id="addColorBtn">+ لون جديد</button>
             </div>
             <div class="form-actions" style="margin-top:16px">
               <button class="btn" type="submit">حفظ القطعة</button>
@@ -935,7 +951,7 @@
             ${(o.items || []).map((i) => `
               <tr>
                 <td>${esc(i.name)}<small>${esc(i.code || "")}</small></td>
-                <td>${esc(i.colorName)}</td>
+                <td>${esc(colLbl(i.colorName))}</td>
                 <td>${esc(sizeLbl(i.size))}</td>
                 <td>${Number(i.qty) || 0}</td>
                 <td>${money((Number(i.price) || 0) * (Number(i.qty) || 0))}</td>
@@ -963,6 +979,16 @@
     }
 
     document.addEventListener("change", (e) => {
+      if (e.target && e.target.id === "pColorMode") {
+        syncColors();
+        curNoColor = e.target.value === "none";
+        if (curNoColor) {
+          colorDraft = [{ ...colorDraft[0], name: NO_COLOR, hex: "#111111" }];
+        } else if (colorDraft[0] && colorDraft[0].name === NO_COLOR) {
+          colorDraft[0] = { ...colorDraft[0], name: "" };
+        }
+        renderColors();
+      }
       if (e.target && e.target.id === "pType") {
         syncColors();               // نحفظ الأرقام الحالية قبل تبديل الشبكة
         curSizeType = e.target.value;
@@ -997,13 +1023,15 @@
       box.innerHTML = colorDraft.map((c, i) => `
         <div class="card-sub color-block" data-i="${i}">
           <div class="cb-head">
-            <strong>اللون ${i + 1}</strong>
-            ${colorDraft.length > 1 ? `<button class="btn-danger sm" type="button" data-act="rmcolor" data-i="${i}">حذف اللون</button>` : ""}
+            <strong>${curNoColor ? "المخزون والصور" : `اللون ${i + 1}`}</strong>
+            ${!curNoColor && colorDraft.length > 1 ? `<button class="btn-danger sm" type="button" data-act="rmcolor" data-i="${i}">حذف اللون</button>` : ""}
           </div>
-          <div class="grid2">
+          ${curNoColor
+            ? `<input class="c-name" type="hidden" value="${NO_COLOR}" /><input class="c-hex" type="hidden" value="#111111" />`
+            : `<div class="grid2">
             <label>اسم اللون<input class="input c-name" value="${esc(c.name)}" placeholder="مثلاً: أسود" /></label>
             <label>الكود اللوني<input class="input c-hex" type="color" value="${esc(c.hex)}" /></label>
-          </div>
+          </div>`}
           <div class="sizes">
             ${sizesNow().map((s) => `
               <label>${s === "ONE" ? "الكمية المتاحة" : s === "XXL" ? "XXL (2XL)" : s}<input class="input" type="number" min="0" data-size="${s}" value="${Number(c.stock?.[s]) || 0}" /></label>
@@ -1023,6 +1051,8 @@
           </label>
           ${c.files?.length ? `<small class="small-note">${c.files.length} صورة جاهزة للرفع</small>` : ""}
         </div>`).join("");
+      const addBtn = $("addColorBtn");
+      if (addBtn) addBtn.style.display = curNoColor ? "none" : "";
     }
 
     /* ================= رفع الصور على Cloudinary ================= */
@@ -1049,9 +1079,12 @@
       $("pName").value = p.name || "";
       $("pCode").value = p.code || "";
       $("pCol").value = p.collectionId || "";
+      $("pHomeSec").value = ["men", "women", "both"].includes(p.homeSection) ? p.homeSection : "";
       $("pGender").value = gOf(p);
       $("pType").value = isNoSize(p) ? "none" : p.sizeType === "shoes" ? "shoes" : "apparel";
       curSizeType = $("pType").value;
+      curNoColor = (p.colors || []).length === 1 && p.colors[0].name === NO_COLOR || p.noColor === true;
+      $("pColorMode").value = curNoColor ? "none" : "colors";
       $("pPrice").value = p.price || "";
       $("pOld").value = p.oldPrice ?? "";
       $("pMat").value = p.material || "";
@@ -1082,6 +1115,7 @@
       if (!f) return;
       f.reset();
       curSizeType = "apparel";
+      curNoColor = false;
       $("pFormTitle").textContent = "إضافة قطعة جديدة";
       colorDraft = [blankColor()];
       renderColors();
@@ -1102,11 +1136,12 @@
       const dup = state.products.find(
         (p) => (p.code || "").toUpperCase() === code && p.id !== editingId
       );
-      if (dup) throw new Error("الكود ده مستخدم قبل كده لقطعة تانية");
+      // الكود مابقاش فريد إجباري: القطع بتتعرف بالـ id مش بالكود، فنفس الكود ينفع يتكرر (مثلاً نفس الموديل بأكتر من نوع)
       if (!colorDraft.length) throw new Error("ضيف لون واحد على الأقل");
+      if (curNoColor) colorDraft = [{ ...colorDraft[0], name: NO_COLOR, hex: "#111111" }];
       if (colorDraft.some((c) => !c.name)) throw new Error("اكتب اسم كل لون");
       if (colorDraft.some((c) => (c.images?.length || 0) + (c.files?.length || 0) === 0))
-        throw new Error("ضيف صورة واحدة على الأقل لكل لون");
+        throw new Error(curNoColor ? "ضيف صورة واحدة على الأقل" : "ضيف صورة واحدة على الأقل لكل لون");
 
       btn.disabled = true;
       btn.textContent = "جاري الرفع والحفظ...";
@@ -1127,9 +1162,11 @@
           name,
           code,
           collectionId: $("pCol").value || null,
+          homeSection: $("pCol").value ? "" : $("pHomeSec").value,
           gender: $("pGender").value,
           sizeType: $("pType").value,
           noSize: $("pType").value === "none",
+          noColor: curNoColor,
           price,
           oldPrice: oldRaw ? Number(oldRaw) : null,
           material: $("pMat").value.trim(),
@@ -1148,7 +1185,7 @@
             createdAt: serverTimestamp(),
           });
         }
-        toast("اتحفظت القطعة", "ok");
+        toast(dup ? `اتحفظت القطعة (تنبيه: الكود ${code} مستخدم كمان في "${dup.name}")` : "اتحفظت القطعة", "ok");
         resetProductForm();
       } finally {
         btn.disabled = false;
@@ -1216,7 +1253,7 @@
           const ids = [...new Set(items.map((i) => i.productId))];
           for (const id of ids) {
             const ps = await tx.get(doc(db, "products", id));
-            if (ps.exists()) prods[id] = ps.data();
+            if (ps.exists()) prods[id] = normStock(ps.data());
           }
         }
 
@@ -1286,7 +1323,7 @@
         if (o.stockDeducted && !keep) {
           for (const pid of [...new Set(items.map((i) => i.productId))]) {
             const ps = await tx.get(doc(db, "products", pid));
-            if (ps.exists()) prods[pid] = ps.data();
+            if (ps.exists()) prods[pid] = normStock(ps.data());
           }
           for (const it of items) {
             const color = (prods[it.productId]?.colors || []).find((c) => c.name === it.colorName);
@@ -1704,6 +1741,7 @@
           break;
 
         case "addcolor":
+          if (curNoColor) break;
           syncColors();
           colorDraft.push(blankColor());
           renderColors();

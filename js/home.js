@@ -76,8 +76,20 @@ function renderCollections() {
   // قسم الرجالي ثم قسم الحريمي (الكوليكشن "للجنسين" بيظهر في الاتنين)
   GROUPS.forEach(g => {
     const cols = collections.filter(c => gOf(c) === g.key || gOf(c) === "unisex");
-    if (!cols.length) return;
-    const blocks = cols.map(c => {
+    // قطع من غير كوليكشن اختار صاحب الموقع يحطها في القسم ده (homeSection = men | women | both)
+    const colIds = new Set(collections.map(c => c.id));
+    const loose = active.filter(p => (!p.collectionId || !colIds.has(p.collectionId))
+      && (p.homeSection === g.key || p.homeSection === "both"));
+    const looseBlock = loose.length ? `
+      <section class="col-block" id="loose-${g.key}">
+        <header class="col-head reveal">
+          <h3>قطع مختارة</h3>
+          <span class="col-count">${loose.length} قطعة</span>
+        </header>
+        ${railHtml(loose.map(featCard).join(""), `loose-${g.key}`, loose.length)}
+      </section>` : "";
+    if (!cols.length && !looseBlock) return;
+    const blocks = looseBlock + cols.map(c => {
       const own = active.filter(p => p.collectionId === c.id);
       // كوليكشن "للجنسين" بيظهر في الاتنين، والقطعة المحددة لقسم معين بتظهر في قسمها بس
       const list = gOf(c) === "unisex" ? own.filter(p => !p.gender || gOf(p) === "unisex" || gOf(p) === g.key) : own;
@@ -91,7 +103,7 @@ function renderCollections() {
       </div>`;
   });
 
-  // مفيش قسم "منتجات أخرى" تلقائي: القطع من غير كوليكشن بتظهر في "كل المنتجات" بس.
+  // مفيش قسم "منتجات أخرى" تلقائي في آخر الصفحة: القطعة من غير كوليكشن بتظهر بس لو اتحددلها قسم رجالي/حريمي.
 
   if (!html) html = `<div class="empty">الكوليكشنات هتظهر هنا قريب</div>`;
   if (setRailHtml(grid, html)) observeReveal(grid);

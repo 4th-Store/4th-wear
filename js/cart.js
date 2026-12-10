@@ -1,5 +1,5 @@
 // js/cart.js
-import { $, $$, esc, money, toast, colorImage, sizeLabel, ONE_SIZE } from "./utils.js";
+import { $, $$, esc, money, toast, colorImage, sizeLabel, ONE_SIZE, NO_COLOR } from "./utils.js";
 
 const STORAGE_KEY = "4th_cart_v1";
 
@@ -224,8 +224,7 @@ function itemHtml(i, isNew) {
       <div class="ci-info">
         <div class="ci-name">${esc(i.name)}</div>
         <div class="ci-meta">
-          <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${esc(i.colorHex)};margin-inline-end:4px;vertical-align:middle"></span>
-          ${esc(i.colorName)}${i.size === ONE_SIZE ? "" : ` · <span class="ci-size">${esc(sizeLabel(i.size))}</span>`}
+          ${i.colorName === NO_COLOR ? "" : `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${esc(i.colorHex)};margin-inline-end:4px;vertical-align:middle"></span>${esc(i.colorName)}`}${i.colorName === NO_COLOR || i.size === ONE_SIZE ? "" : " · "}${i.size === ONE_SIZE ? "" : `<span class="ci-size">${esc(sizeLabel(i.size))}</span>`}
         </div>
         <div class="ci-meta">${money(i.price)}</div>
         <div class="ci-ctrl">

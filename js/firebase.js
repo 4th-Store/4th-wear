@@ -1,6 +1,6 @@
 // tracking-on-order: الطلب بيتحفظ مع التتبع في نفس العملية
 // js/firebase.js
-import { normPhone, PHONE_RE, isNoSize, ONE_SIZE } from "./utils.js";
+import { normPhone, PHONE_RE, isNoSize, ONE_SIZE, normStock } from "./utils.js";
 import { notifyTelegram } from "./telegram.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
@@ -87,7 +87,7 @@ export function listen(name, cb, opts = {}) {
     : base;
   return onSnapshot(
     ref,
-    snap => cb(snap.docs.map(d => ({ id: d.id, ...d.data() })), { fromCache: snap.metadata.fromCache }),
+    snap => cb(snap.docs.map(d => normStock({ id: d.id, ...d.data() })), { fromCache: snap.metadata.fromCache }),
     err => reportError(name, err)
   );
 }
@@ -290,7 +290,7 @@ async function readFresh(ids) {
     await withTimeout(Promise.all(ids.map(async id => {
       try {
         const s = await getDocFromServer(doc(db, "products", id));
-        if (s.exists()) out.set(id, { id, ...s.data() });
+        if (s.exists()) out.set(id, normStock({ id, ...s.data() }));
       } catch (e) {
         if (e && e.code === "permission-denied") return;
         throw e;

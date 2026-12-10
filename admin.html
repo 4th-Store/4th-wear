@@ -65,7 +65,7 @@
     .input:focus{border-color:var(--neon);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.15)}
     label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#dccdb6;margin-bottom:12px}
     .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
-    .sizes{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+    .sizes{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
     .sizes label{margin:0}
     .inline-form{display:flex;gap:10px;align-items:center}
     .inline-form .input{flex:1}
@@ -148,7 +148,7 @@
       .tab{width:auto}
       .side-foot{margin-top:0;border:0;padding:0;flex-direction:row;align-items:center;flex-wrap:wrap}
       .grid2{grid-template-columns:1fr}
-      .sizes{grid-template-columns:repeat(3,1fr)}
+      .sizes{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}
       .main{padding:18px}
     }
   </style>
@@ -250,11 +250,23 @@
     const db = getFirestore(fbApp);
 
     const CLOUD = { name: "khcjksrs", preset: "4th_products" };
-    const APPAREL_SIZES = ["S", "M", "L", "XL", "XXL"];
+    // "XXL" هو نفسه 2XL (المفتاح القديم اتساب عشان المخزون والطلبات القديمة)
+    const APPAREL_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL", "5XL"];
+    const ONE_SIZES = ["ONE"];                  // قطع من غير مقاسات: ساعات / عطور / إكسسوارات
+    const sizeLbl = (s) => (s === "ONE" ? "One Size" : s === "XXL" ? "2XL" : s);
+    const NOSIZE_RE = /watch|perfume|fragrance|cologne|accessor|wallet|belt|sunglass|ساع[ةات]|عطر|عطور|اكسسوار|إكسسوار|أكسسوار/i;
+    const isNoSize = (p) => {
+      if (!p) return false;
+      if (p.noSize === true || p.sizeExempt === true || p.oneSize === true) return true;
+      const t = String(p.sizeType || "").toLowerCase();
+      if (["none", "nosize", "onesize", "one"].includes(t)) return true;
+      if (p.sizeType) return false;
+      return NOSIZE_RE.test([p.category, p.type, p.productType, ...(Array.isArray(p.tags) ? p.tags : [p.tags])].filter(Boolean).join(" "));
+    };
     const SHOE_SIZES = ["39", "40", "41", "42", "43", "44", "45"];
     let curSizeType = "apparel";               // بيتغيّر مع اختيار "نوع المقاسات" في فورم القطعة
-    const sizesNow = () => (curSizeType === "shoes" ? SHOE_SIZES : APPAREL_SIZES);
-    const SIZES_ALL = [...APPAREL_SIZES, ...SHOE_SIZES];
+    const sizesNow = () => (curSizeType === "shoes" ? SHOE_SIZES : curSizeType === "none" ? ONE_SIZES : APPAREL_SIZES);
+    const SIZES_ALL = [...APPAREL_SIZES, ...SHOE_SIZES, ...ONE_SIZES];
     const GENDER_LBL = { men: "رجالي", women: "حريمي", unisex: "للجنسين" };
     const gOf = (x) => (x && GENDER_LBL[x.gender] ? x.gender : "men");
     const STATUSES = [
@@ -521,7 +533,7 @@
       const rows = state.orders.map((o) => {
         const c = o.customer || {};
         const items = (o.items || [])
-          .map((i) => `${i.name} (${i.colorName}/${i.size}) x${i.qty}`).join(" | ");
+          .map((i) => `${i.name} (${i.colorName}/${sizeLbl(i.size)}) x${i.qty}`).join(" | ");
         return [o.orderNo || o.id, tsToStr(o.createdAt), STATUS_LABEL[o.status] || o.status, c.name, c.phone,
           c.governorate, c.address, c.notes, items, o.subtotal, o.coupon || "", o.discount || 0, o.shipping,
           o.total, o.archived ? "نعم" : ""];
@@ -570,7 +582,7 @@
               <label>كود القطعة<input id="pCode" class="input" dir="ltr" placeholder="مثلاً UB-001" required /></label>
               <label>الكوليكشن<select id="pCol" class="input"></select></label>
               <label>القسم<select id="pGender" class="input"><option value="men">رجالي (Men)</option><option value="women">حريمي (Women)</option><option value="unisex">للجنسين (Unisex)</option></select></label>
-              <label>نوع المقاسات<select id="pType" class="input"><option value="apparel">هدوم (S – XXL)</option><option value="shoes">أحذية (39 – 45)</option></select></label>
+              <label>نوع المقاسات<select id="pType" class="input"><option value="apparel">هدوم (XS – 5XL)</option><option value="shoes">أحذية (39 – 45)</option><option value="none">من غير مقاسات (ساعات / عطور / إكسسوارات)</option></select></label>
               <label>السعر (ج.م)<input id="pPrice" type="number" min="1" class="input" required /></label>
               <label>السعر قبل الخصم (اختياري)<input id="pOld" type="number" min="1" class="input" /></label>
               <label>الخامة<input id="pMat" class="input" /></label>
@@ -924,7 +936,7 @@
               <tr>
                 <td>${esc(i.name)}<small>${esc(i.code || "")}</small></td>
                 <td>${esc(i.colorName)}</td>
-                <td>${esc(i.size)}</td>
+                <td>${esc(sizeLbl(i.size))}</td>
                 <td>${Number(i.qty) || 0}</td>
                 <td>${money((Number(i.price) || 0) * (Number(i.qty) || 0))}</td>
               </tr>`).join("")}
@@ -994,7 +1006,7 @@
           </div>
           <div class="sizes">
             ${sizesNow().map((s) => `
-              <label>${s}<input class="input" type="number" min="0" data-size="${s}" value="${Number(c.stock?.[s]) || 0}" /></label>
+              <label>${s === "ONE" ? "الكمية المتاحة" : s === "XXL" ? "XXL (2XL)" : s}<input class="input" type="number" min="0" data-size="${s}" value="${Number(c.stock?.[s]) || 0}" /></label>
             `).join("")}
           </div>
           <p class="small-note" style="margin:8px 0">الأرقام دي هي الكميات المتاحة لكل مقاس.</p>
@@ -1038,7 +1050,7 @@
       $("pCode").value = p.code || "";
       $("pCol").value = p.collectionId || "";
       $("pGender").value = gOf(p);
-      $("pType").value = p.sizeType === "shoes" ? "shoes" : "apparel";
+      $("pType").value = isNoSize(p) ? "none" : p.sizeType === "shoes" ? "shoes" : "apparel";
       curSizeType = $("pType").value;
       $("pPrice").value = p.price || "";
       $("pOld").value = p.oldPrice ?? "";
@@ -1117,6 +1129,7 @@
           collectionId: $("pCol").value || null,
           gender: $("pGender").value,
           sizeType: $("pType").value,
+          noSize: $("pType").value === "none",
           price,
           oldPrice: oldRaw ? Number(oldRaw) : null,
           material: $("pMat").value.trim(),

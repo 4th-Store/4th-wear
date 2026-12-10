@@ -31,6 +31,31 @@ export function byOrder(a, b) {
   return (Number(a.order) || 0) - (Number(b.order) || 0);
 }
 
+/* ---------- Sizes (مقاسات) ---------- */
+// مفتاح المقاس للقطع من غير مقاسات (ساعات / عطور / إكسسوارات): colors[].stock = { ONE: 5 }
+export const ONE_SIZE = "ONE";
+
+// الاسم اللي بيظهر للعميل. المفتاح المخزّن "XXL" (قطع قديمة وطلبات قديمة) بيظهر "2XL".
+export function sizeLabel(s) {
+  if (s === ONE_SIZE) return "One Size";
+  if (s === "XXL") return "2XL";
+  return String(s ?? "");
+}
+
+// قطعة من غير مقاسات؟ بتتحدد بأي واحدة من: sizeType = "none" | noSize / sizeExempt / oneSize = true
+// | الفئة/النوع/التاجات فيها ساعة/عطر/إكسسوار (category / type / tags).
+const NOSIZE_RE = /watch|perfume|fragrance|cologne|accessor|wallet|belt|sunglass|ساع[ةات]|عطر|عطور|اكسسوار|إكسسوار|أكسسوار/i;
+export function isNoSize(p) {
+  if (!p) return false;
+  if (p.noSize === true || p.sizeExempt === true || p.oneSize === true) return true;
+  const t = String(p.sizeType || "").toLowerCase();
+  if (t === "none" || t === "nosize" || t === "onesize" || t === "one") return true;
+  if (p.sizeType) return false;                       // نوع مقاس متحدد صراحة (apparel / shoes)
+  const hay = [p.category, p.type, p.productType, ...(Array.isArray(p.tags) ? p.tags : [p.tags])]
+    .filter(Boolean).join(" ");
+  return NOSIZE_RE.test(hay);
+}
+
 /* ---------- Phone numbers ---------- */
 // الرقم دايمًا string (مش Number/parseInt عشان الصفر اللي في الأول ما يتشالش).
 export const PHONE_RE = /^01[0125]\d{8}$/;

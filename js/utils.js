@@ -32,20 +32,33 @@ export function byOrder(a, b) {
 }
 
 /* ---------- Phone numbers ---------- */
+// الرقم دايمًا string (مش Number/parseInt عشان الصفر اللي في الأول ما يتشالش).
 export const PHONE_RE = /^01[0125]\d{8}$/;
 
-// بتقبل أرقام عربي (٠١٠...) و+20 و0020 ومسافات وشرط، وبترجّعها بالشكل 01xxxxxxxxx
+// بتقبل: 01012070513 | 010 1207 0513 | 010-1207-0513 | +201012070513 | 00201012070513
+// | 201012070513 | 1012070513 | +20 (0) 10... | أرقام عربي (٠١٠...) وهندي (۰۱۰...)
+// وبتشيل أي حروف مخفية بتيجي مع النسخ من واتساب/جهات الاتصال (LRM / RLM / NBSP ...).
+// بترجّع دايمًا الشكل المحلي 01xxxxxxxxx (أو النص بعد التنضيف لو مش رقم صالح).
 export function normPhone(raw) {
-  let d = String(raw || "")
+  let d = String(raw == null ? "" : raw)
     .replace(/[\u0660-\u0669]/g, c => String(c.charCodeAt(0) - 0x0660))
     .replace(/[\u06F0-\u06F9]/g, c => String(c.charCodeAt(0) - 0x06F0))
-    .replace(/[\s\-().]/g, "");
-  if (d.startsWith("+20")) d = "0" + d.slice(3);
-  else if (d.startsWith("0020")) d = "0" + d.slice(4);
-  else if (/^20\d{10}$/.test(d)) d = "0" + d.slice(2);
+    .replace(/[^\d+]/g, "");                 // نسيب الأرقام و+ بس (بيشيل المسافات والشرطات والأقواس والحروف المخفية)
+  d = d.replace(/(?!^)\+/g, "");               // أي + في النص غير أول حرف نشيله
+
+  if (d.startsWith("+")) d = d.slice(1);
+  else if (d.startsWith("00")) d = d.slice(2);  // 0020...
+
+  if (/^200(1[0125]\d{8})$/.test(d)) d = d.slice(2);      // 20 + 0 + 1x... (كتبوا الصفر بعد كود الدولة)
+  else if (/^20(1[0125]\d{8})$/.test(d)) d = "0" + d.slice(2);
   else if (/^1[0125]\d{8}$/.test(d)) d = "0" + d;
   return d;
 }
+
+export const isValidPhone = raw => PHONE_RE.test(normPhone(raw));
+
+// رسالة الخطأ (عربي + إنجليزي). الصفحة بتترجم العربي تلقائيًا، فنرجّع العربي بس.
+export const PHONE_ERR = "اكتب رقم موبايل مصري صحيح";
 
 // رقم واتساب بالشكل الدولي (بدون +): 2010xxxxxxxx
 export function waNum(raw) {

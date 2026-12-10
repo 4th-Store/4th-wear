@@ -10,7 +10,7 @@ import * as FB from "./firebase.js";
 const fetchCoupon = (code) => (FB.fetchCoupon ? FB.fetchCoupon(code) : Promise.resolve(null));
 const checkCoupon = (coupon, subtotal) => (FB.checkCoupon ? FB.checkCoupon(coupon, subtotal) : { ok: false, reason: "inactive" });
 import {
-  $, $$, esc, money, byOrder, firstImage, toast, normPhone, waNum, PHONE_RE, WHATSAPP_NUMBER,
+  $, $$, esc, money, byOrder, firstImage, toast, normPhone, waNum, PHONE_RE, PHONE_ERR, WHATSAPP_NUMBER,
   openPanel, closePanel, openModal, closeModal, closeAll
 } from "./utils.js";
 import { initCart, getCart, clearCart, setCartSettings, syncCart } from "./cart.js";
@@ -206,7 +206,7 @@ ${LOADER_HTML}
         <input id="coName" type="text" autocomplete="name" maxlength="80">
       </label>
       <label class="field" id="fPhone"><span>رقم الموبايل</span>
-        <input id="coPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" maxlength="16">
+        <input id="coPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" maxlength="24">
       </label>
       <label class="field" id="fGov"><span>المحافظة</span>
         <select id="coGov">
@@ -1368,9 +1368,11 @@ function readForm() {
 function validate(f) {
   const errs = {};
   if (!f.name) errs.fName = "اكتب اسمك";
-  if (!PHONE_RE.test(f.phone)) errs.fPhone = "اكتب رقم موبايل مصري صحيح";
+  else if (f.name.length > 80) errs.fName = "الاسم طويل (80 حرف بحد أقصى)";
+  if (!PHONE_RE.test(f.phone)) errs.fPhone = PHONE_ERR;
   if (!f.governorate) errs.fGov = "اختار المحافظة";
   if (!f.address) errs.fAddr = "اكتب العنوان";
+  else if (f.address.length > 300) errs.fAddr = "العنوان طويل (300 حرف بحد أقصى)";
   return errs;
 }
 
@@ -1443,7 +1445,7 @@ async function onSubmit(e) {
     renderNav();
     openModal("orderDoneModal");
   } catch (err) {
-    const expected = err && ["governorate-missing", "coupon-invalid", "coupon-used", "stock-changed", "price-changed", "timeout"].includes(err.message);
+    const expected = err && ["governorate-missing", "coupon-invalid", "coupon-used", "stock-changed", "price-changed", "timeout", "phone-invalid", "name-invalid", "address-invalid", "notes-invalid", "cart-empty", "cart-too-big"].includes(err.message);
     if (!expected) console.error("order", err);
     if (err && err.message === "governorate-missing") {
       toast("اختار المحافظة", "err");
@@ -1464,10 +1466,21 @@ async function onSubmit(e) {
         renderSummary();
         toast("سعر قطعة أو أكتر اتغير. راجع الإجمالي وأكّد الطلب تاني", "err");
       }
+    } else if (err && err.message === "phone-invalid") {
+      $("#fPhone")?.classList.add("err");
+      toast(PHONE_ERR, "err");
+    } else if (err && (err.message === "name-invalid" || err.message === "address-invalid" || err.message === "notes-invalid")) {
+      const id = err.message === "name-invalid" ? "fName" : err.message === "address-invalid" ? "fAddr" : "fNotes";
+      $("#" + id)?.classList.add("err");
+      toast(err.message === "notes-invalid" ? "الملاحظات طويلة (300 حرف بحد أقصى)" : err.message === "name-invalid" ? "راجع الاسم (من 1 لـ 80 حرف)" : "راجع العنوان (من 1 لـ 300 حرف)", "err");
+    } else if (err && err.message === "cart-empty") {
+      toast("السلة فاضية", "err");
+    } else if (err && err.message === "cart-too-big") {
+      toast("الطلب كبير. قسّمه على طلبين (30 صنف أو 200 قطعة بحد أقصى)", "err");
     } else if (err && err.message === "timeout") {
       toast("النت ضعيف والطلب لسه ما اتأكدش. جرب تاني، ولو الطلب وصل مش هيتكرر", "err");
     } else if (err && err.code === "permission-denied") {
-      toast("الطلب اترفض. لو بعت طلب من نفس الرقم من أقل من دقيقة استنى شوية وجرب تاني", "err");
+      toast("الطلب اترفض من السيرفر. راجع بياناتك وجرب تاني", "err");
     } else {
       toast("حصل خطأ، جرب تاني", "err");
     }

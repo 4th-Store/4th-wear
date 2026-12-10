@@ -1,5 +1,7 @@
 // tracking-on-order: الطلب بيتحفظ مع التتبع في نفس العملية
 // js/firebase.js
+import { normPhone, PHONE_RE } from "./utils.js";
+import { notifyTelegram } from "./telegram.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager,
@@ -308,11 +310,20 @@ function stockProblem(items, fresh) {
 export async function createOrder({ customer, items, settings, coupon }) {
   const cleanCustomer = {
     name: String(customer.name || "").trim(),
-    phone: String(customer.phone || "").trim(),
+    phone: normPhone(customer.phone),          // string دايمًا، 01xxxxxxxxx
     governorate: String(customer.governorate || "").trim(),
     address: String(customer.address || "").trim(),
     notes: String(customer.notes || "").trim()
   };
+
+  if (!PHONE_RE.test(cleanCustomer.phone)) throw new Error("phone-invalid");
+  // نفس حدود firestore.rules، عشان الخطأ يبان للعميل بدل ما السيرفر يرفض الطلب من غير سبب واضح
+  if (!cleanCustomer.name || cleanCustomer.name.length > 80) throw new Error("name-invalid");
+  if (!cleanCustomer.address || cleanCustomer.address.length > 300) throw new Error("address-invalid");
+  if (cleanCustomer.notes.length > 300) throw new Error("notes-invalid");
+  if (!GOVERNORATES.includes(cleanCustomer.governorate)) throw new Error("governorate-missing");
+  if (!Array.isArray(items) || !items.length) throw new Error("cart-empty");
+  if (items.length > 30 || items.reduce((n, i) => n + Number(i.qty || 0), 0) > 200) throw new Error("cart-too-big");
 
   const sig = cleanCustomer.phone + "|" + cleanCustomer.governorate + "|" +
     items.map(i => `${i.productId}:${i.colorName}:${i.size}x${i.qty}`).join(",");
@@ -369,9 +380,7 @@ export async function createOrder({ customer, items, settings, coupon }) {
     qty: Number(i.qty)
   }));
 
-  // الطلب + التتبع + حد الطلبات (+ الكوبون) بيتحفظوا مع بعض أو مايتحفظش أي حاجة
-  const batch = writeBatch(db);
-  batch.set(doc(db, "orders", orderNo), {
+  const orderDoc = {
     orderNo,
     status: "new",
     stockDeducted: false,
@@ -384,31 +393,68 @@ export async function createOrder({ customer, items, settings, coupon }) {
     total: totals.total,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp()
-  });
-  batch.set(trackingRef(orderNo, cleanCustomer.phone), {
+  };
+
+  // ملخص للعميل في صفحة التتبع (نفس بيانات الطلب بدون الاسم والعنوان)
+  const trackDoc = {
     orderNo,
     status: "new",
+    items: cleanItems,
+    itemsCount: totals.count,
+    subtotal: totals.subtotal,
+    shipping: totals.shipping,
+    total: totals.total,
+    ...(couponCode ? { discount } : {}),
     updatedAt: serverTimestamp()
-  });
-  batch.set(doc(db, "orderLimits", cleanCustomer.phone), { last: serverTimestamp() });
-  if (couponCode) {
-    batch.set(doc(db, "couponUse", `${couponCode}_${cleanCustomer.phone}`), {
-      orderNo,
-      at: serverTimestamp()
-    });
-  }
+  };
 
-  try {
+  // الطلب + التتبع (+ الكوبون) بيتحفظوا مع بعض أو مايتحفظش أي حاجة. مفيش أي حد للطلبات أو انتظار بين طلب وطلب.
+  const commit = async no => {
+    const batch = writeBatch(db);
+    batch.set(doc(db, "orders", no), { ...orderDoc, orderNo: no });
+    batch.set(trackingRef(no, cleanCustomer.phone), { ...trackDoc, orderNo: no });
+    if (couponCode) {
+      batch.set(doc(db, "couponUse", `${couponCode}_${cleanCustomer.phone}`), { orderNo: no, at: serverTimestamp() });
+    }
     await withTimeout(batch.commit(), 20000);
+  };
+  const done = no => ({ id: no, orderNo: no, phone: cleanCustomer.phone, total: totals.total });
+  // إشعار تيليجرام بعد نجاح حفظ الطلب بس. من غير await عشان العميل مايستناش، وأي فشل بيتبلع جوه notifyTelegram.
+  const notify = no => {
+    notifyTelegram({
+      orderNo: no, customer: cleanCustomer, items: cleanItems,
+      subtotal: totals.subtotal, coupon: couponCode, discount, shipping: totals.shipping, total: totals.total
+    }).catch(() => {});
+  };
+
+  let finalNo = orderNo;
+  try {
+    await commit(finalNo);
   } catch (err) {
     // ممكن الطلب يكون وصل والرد هو اللي ضاع
-    if (await trackingExists(orderNo, cleanCustomer.phone)) {
+    if (await trackingExists(finalNo, cleanCustomer.phone)) {
       clearPending();
-      return { id: orderNo, orderNo, phone: cleanCustomer.phone, total: totals.total };
+      notify(finalNo);
+      return done(finalNo);
     }
-    throw err;
+    if (!(err && err.code === "permission-denied")) throw err;
+
+    // رقم الطلب العشوائي اتكرر (نادر جدًا): نجرب مرة واحدة برقم جديد
+    finalNo = makeOrderNo();
+    try { sessionStorage.setItem(PENDING_KEY, JSON.stringify({ sig, orderNo: finalNo })); } catch (e) {}
+    try {
+      await commit(finalNo);
+    } catch (err2) {
+      if (await trackingExists(finalNo, cleanCustomer.phone)) {
+        clearPending();
+        notify(finalNo);
+        return done(finalNo);
+      }
+      throw err2;
+    }
   }
 
   clearPending();
-  return { id: orderNo, orderNo, phone: cleanCustomer.phone, total: totals.total };
+  notify(finalNo);
+  return done(finalNo);
 }

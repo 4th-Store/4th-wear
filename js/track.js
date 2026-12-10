@@ -41,6 +41,26 @@ async function readStatus(orderNo, phone) {
   return snap.exists() ? snap.data() : null;
 }
 
+// ملخص الطلب (القطع والإجمالي) من مستند التتبع. الطلبات القديمة اللي من غير ملخص بتظهر بالحالة بس.
+function summaryHtml(data) {
+  const items = Array.isArray(data.items) ? data.items : [];
+  if (!items.length && data.total == null) return "";
+  const rows = items.map(i => `
+      <li class="tr-item">
+        <b>${esc(i.name)}</b>
+        <span>${esc(i.colorName)} · ${esc(i.size)} × ${Number(i.qty) || 1}</span>
+        <em>${money((Number(i.price) || 0) * (Number(i.qty) || 1))}</em>
+      </li>`).join("");
+  const line = (label, val) => `<div class="tr-line"><span>${label}</span><b>${val}</b></div>`;
+  return `
+    <div class="tr-summary" style="margin-top:20px">
+      ${rows ? `<ul class="tr-items" style="list-style:none;padding:0;margin:0 0 12px;display:grid;gap:8px">${rows}</ul>` : ""}
+      ${data.discount ? line("الخصم", `- ${money(data.discount)}`) : ""}
+      ${data.shipping != null ? line("الشحن", Number(data.shipping) === 0 ? "مجاني" : money(data.shipping)) : ""}
+      ${data.total != null ? line("إجمالي الطلب", money(data.total)) : ""}
+    </div>`;
+}
+
 function renderFound(orderNo, data, mine, fromDevice) {
   const when = dateText(data.updatedAt);
   const placed = mine ? dateText(null, mine.at) : "";
@@ -50,7 +70,7 @@ function renderFound(orderNo, data, mine, fromDevice) {
   const head = `<h2 dir="ltr">${esc(orderNo)}</h2><p class="tr-meta">${meta}</p>`;
 
   if (data.status === "cancelled" || data.status === "returned") {
-    show(head + `<p class="tr-bad">${LABEL[data.status]}</p>`);
+    show(head + `<p class="tr-bad">${LABEL[data.status]}</p>` + summaryHtml(data));
     return;
   }
 
@@ -61,6 +81,7 @@ function renderFound(orderNo, data, mine, fromDevice) {
         `<li class="${i < idx ? "done" : i === idx ? "done current" : ""}">${label}</li>`
       ).join("")}
     </ol>
+    ${summaryHtml(data)}
     ${fromDevice ? `<p class="tr-meta" style="margin:16px 0 0">الطلب لسه بيتراجع وهنأكده قريب</p>` : ""}`);
 }
 

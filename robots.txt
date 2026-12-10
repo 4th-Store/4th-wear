@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /4th-wear/admin.html
+Disallow: /4th-wear/diagnose.html
+
+Sitemap: https://4th-store.github.io/4th-wear/sitemap.xml

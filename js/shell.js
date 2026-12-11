@@ -428,6 +428,11 @@ function startLoader() {
 }
 
 /* ---------- Live data ---------- */
+// الكوليكشنات اللي ليها قطع بس هي اللي بتظهر في القايمة وشريط الكوليكشنات (مفيش كوليكشن فاضي)
+const navCollections = () => productsReady
+  ? collections.filter(c => products.some(p => p.active !== false && p.collectionId === c.id))
+  : collections;
+
 const byCollectionOrder = (a, b) =>
   (Number(a.order) || 0) - (Number(b.order) || 0) ||
   String(a.name || "").localeCompare(String(b.name || ""), "ar");
@@ -440,6 +445,7 @@ function startListeners() {
     products = rawProducts.filter(p => !hiddenColIds.has(p.collectionId));
     productsReady = true;
     syncCart(products, { prune: !(meta && meta.fromCache) });
+    if (collectionsReady) { renderNav(); renderCats(); }
     if ($("#searchModal").classList.contains("open")) renderSearch();
     emit(productSubs, products);
   }, { where: [["active", "==", true]] });
@@ -601,9 +607,10 @@ function renderNav() {
     <a href="index.html" class="${info.isHome ? "active" : ""}"><span>الرئيسية</span><span>←</span></a>
     <a href="collection.html?c=all" class="${allActive ? "active" : ""}"><span>كل المنتجات</span><span>←</span></a>`;
 
-  if (collections.length) {
+  const navCols = navCollections();
+  if (navCols.length) {
     html += `<div class="side-label">الكوليكشنات</div>`;
-    html += collections.map(c => {
+    html += navCols.map(c => {
       const active = info.isCollection && info.c === c.id;
       return `<a href="collection.html?c=${encodeURIComponent(c.id)}" class="${active ? "active" : ""}"><span>${esc(c.name)}</span><span>←</span></a>`;
     }).join("");
@@ -625,7 +632,7 @@ function renderCats() {
 
   list.innerHTML =
     chip("all", "كل المنتجات", info.isCollection && info.c === "all") +
-    collections.map(c => chip(c.id, c.name, info.isCollection && info.c === c.id)).join("");
+    navCollections().map(c => chip(c.id, c.name, info.isCollection && info.c === c.id)).join("");
   revealActiveChip();
 }
 

@@ -23,6 +23,7 @@ const PAIRS = [
   ["قسم الرجالي", "Men's Section"],
   ["قسم الحريمي", "Women's Section"],
   ["منتجات أخرى", "More Pieces"],
+  ["قطع مختارة", "Selected Pieces"],
   ["استفسر عبر واتساب", "Ask on WhatsApp"],
   ["المقاس:", "Size:"],
   // ===== عام =====

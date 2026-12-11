@@ -71,19 +71,31 @@ function renderCollections() {
   if (!colsReady) return;
 
   const active = products.filter(p => p.active !== false);
-  const colIds = new Set(collections.map(c => c.id));
   let html = "";
 
   // قسم الرجالي ثم قسم الحريمي (الكوليكشن "للجنسين" بيظهر في الاتنين)
   GROUPS.forEach(g => {
     const cols = collections.filter(c => gOf(c) === g.key || gOf(c) === "unisex");
-    if (!cols.length) return;
-    const blocks = cols.map(c => {
+    // قطع من غير كوليكشن اختار صاحب الموقع يحطها في القسم ده (homeSection = men | women | both)
+    const colIds = new Set(collections.map(c => c.id));
+    const loose = active.filter(p => (!p.collectionId || !colIds.has(p.collectionId))
+      && (p.homeSection === g.key || p.homeSection === "both"));
+    const looseBlock = loose.length ? `
+      <section class="col-block" id="loose-${g.key}">
+        <header class="col-head reveal">
+          <h3>قطع مختارة</h3>
+          <span class="col-count">${loose.length} قطعة</span>
+        </header>
+        ${railHtml(loose.map(featCard).join(""), `loose-${g.key}`, loose.length)}
+      </section>` : "";
+    if (!cols.length && !looseBlock) return;
+    const blocks = looseBlock + cols.map(c => {
       const own = active.filter(p => p.collectionId === c.id);
       // كوليكشن "للجنسين" بيظهر في الاتنين، والقطعة المحددة لقسم معين بتظهر في قسمها بس
       const list = gOf(c) === "unisex" ? own.filter(p => !p.gender || gOf(p) === "unisex" || gOf(p) === g.key) : own;
-      return colBlock({ ...c, id: c.id }, list);
+      return list.length ? colBlock({ ...c, id: c.id }, list) : "";   // الكوليكشن الفاضي مابيتعرضش
     }).join("");
+    if (!blocks) return;
     html += `
       <div class="gender-sec" id="sec-${g.key}">
         <h2 class="sec-title gender-title">${g.title}</h2>
@@ -91,16 +103,7 @@ function renderCollections() {
       </div>`;
   });
 
-  // قطع مش في أي كوليكشن
-  const loose = active.filter(p => !p.collectionId || !colIds.has(p.collectionId));
-  // القطع اللي في كوليكشن مخفي بتتشال من الشاشة (متفلترة في shell)
-  if (loose.length) {
-    html += `
-      <section class="col-block more-pieces" id="more-pieces">
-        <header class="col-head reveal"><h3>منتجات أخرى</h3><span class="col-count">${loose.length} قطعة</span></header>
-        ${railHtml(loose.map(featCard).join(""), "more-pieces", loose.length)}
-      </section>`;
-  }
+  // مفيش قسم "منتجات أخرى" تلقائي في آخر الصفحة: القطعة من غير كوليكشن بتظهر بس لو اتحددلها قسم رجالي/حريمي.
 
   if (!html) html = `<div class="empty">الكوليكشنات هتظهر هنا قريب</div>`;
   if (setRailHtml(grid, html)) observeReveal(grid);
